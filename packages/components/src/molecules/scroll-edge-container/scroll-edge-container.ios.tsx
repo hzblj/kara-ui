@@ -15,9 +15,15 @@ export const ScrollEdgeContainer: ScrollEdgeContainerComponent = ({
   headerInset,
   initialBottomBarHeight,
   initialTopBarHeight,
+  insetNudge,
   testID,
   topBar,
+  topBarOverhang,
+  topBarOverhangEffect,
+  topBarOverhangStart,
+  topContentScrollView,
   topEdgeEffectHidden,
+  topEffect,
   ...sx
 }: ScrollEdgeContainerProps) => {
   const style = useSx(sx)
@@ -30,11 +36,17 @@ export const ScrollEdgeContainer: ScrollEdgeContainerComponent = ({
       effect={effect}
       initialBottomBarHeight={initialBottomBarHeight}
       initialTopBarHeight={initialTopBarHeight}
+      insetNudge={insetNudge}
       navigationBarInset={headerInset}
       style={style}
       testID={testID}
       topBar={topBar}
+      topBarOverhang={topBarOverhang}
+      topBarOverhangEffect={topBarOverhangEffect}
+      topBarOverhangStart={topBarOverhangStart}
+      topContentScrollView={topContentScrollView}
       topEdgeEffectHidden={topEdgeEffectHidden}
+      topEffect={topEffect}
     >
       {children}
     </NativeScrollEdgeContainer>

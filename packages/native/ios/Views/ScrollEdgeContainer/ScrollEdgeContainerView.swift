@@ -11,16 +11,36 @@ internal enum ScrollEdgeEffectOption: String, Enumerable {
  `nativeTopBarHeight` is the top bar's height as `ScrollEdgeTopBarView` measures it natively, in a window, plus the
  navigation bar while it follows one. The top `safeAreaBar` prefers it over the `topBarHeight` JS sends, which comes a
  few frames later and, in the navigation bar mode, never follows the bar at all.
+
+ `effect` styles both edges unless `topEffect` gives the top its own (a `hard` top under a row of glass pills over a
+ soft bottom). `topBarOverhang` stretches the top bar's edge effect that far below the bar without moving the content
+ (the room of a section title pinned under the bar), only while the content has scrolled past `topBarOverhangStart`
+ (`ScrollEdgeOverhangObserver`), and the top edge then takes `topBarOverhangEffect` (`hard` draws the system line at
+ the overhang's edge). Without a start the overhang never shows.
  */
 internal final class ScrollEdgeContainerProps: ExpoSwiftUI.ViewProps {
   @Field var topBarHeight: Double = 0
   @Field var bottomBarHeight: Double = 0
+  @Field var topBarOverhang: Double = 0
+  @Field var topBarOverhangStart: Double?
+  @Field var topBarOverhangEffect: ScrollEdgeEffectOption = .soft
   @Field var effect: ScrollEdgeEffectOption = .soft
+  @Field var topEffect: ScrollEdgeEffectOption = .soft
   @Field var elementOpacity: Double = 0
   @Field var isTopEdgeEffectHidden: Bool = false
   @Field var scrollableKey: String = ""
   @Field var isContentScrollView: Bool = false
+  @Field var isTopContentScrollView: Bool = false
   var nativeTopBarHeight: Double?
+  private var isTopBarOverhanging = false
+
+  var visibleTopBarOverhang: Double {
+    isTopBarOverhanging ? topBarOverhang : 0
+  }
+
+  var visibleTopEffect: ScrollEdgeEffectOption {
+    isTopBarOverhanging ? topBarOverhangEffect : topEffect
+  }
 
   func setNativeTopBarHeight(_ height: Double) {
     guard nativeTopBarHeight != height else {
@@ -28,6 +48,14 @@ internal final class ScrollEdgeContainerProps: ExpoSwiftUI.ViewProps {
     }
     objectWillChange.send()
     nativeTopBarHeight = height
+  }
+
+  func setTopBarOverhanging(_ isOverhanging: Bool) {
+    guard isTopBarOverhanging != isOverhanging else {
+      return
+    }
+    objectWillChange.send()
+    isTopBarOverhanging = isOverhanging
   }
 }
 
@@ -54,6 +82,7 @@ internal struct ScrollEdgeContainerView: ExpoSwiftUI.View, ExpoSwiftUI.WithHosti
       .ignoresSafeArea()
       .task(id: EdgeEffectTarget(child: scrollChild?.id, scrollableKey: props.scrollableKey, settings: settings)) {
         configureEdgeEffects(in: scrollHost, settings: settings, topBar: topBarView(in: topBarHost))
+        observeOverhang(of: props, in: scrollHost)
         syncNavigationBarFollower(in: topBarHost)
       }
       .modifier(ScrollableKeyChangeModifier(scrollableKey: props.scrollableKey) {
@@ -63,11 +92,20 @@ internal struct ScrollEdgeContainerView: ExpoSwiftUI.View, ExpoSwiftUI.WithHosti
         EdgeBarModifier(
           edge: .top,
           height: props.nativeTopBarHeight ?? props.topBarHeight,
+          overhang: props.visibleTopBarOverhang,
           elementOpacity: props.elementOpacity,
           bar: child(at: 1, in: children)
         )
       )
-      .modifier(EdgeBarModifier(edge: .bottom, height: props.bottomBarHeight, elementOpacity: props.elementOpacity, bar: child(at: 2, in: children)))
+      .modifier(
+        EdgeBarModifier(
+          edge: .bottom,
+          height: props.bottomBarHeight,
+          overhang: 0,
+          elementOpacity: props.elementOpacity,
+          bar: child(at: 2, in: children)
+        )
+      )
       .ignoresSafeArea()
   }
 
@@ -87,10 +125,14 @@ internal struct ScrollEdgeContainerView: ExpoSwiftUI.View, ExpoSwiftUI.WithHosti
  `UIViewHost` container that takes the view with `addSubview`; on a remount (recycled React Native views) SwiftUI
  made several and dropped the last one, whose dealloc took the scroll view and the top bar with it — they were
  gone until the screen was rebuilt.
+
+ `overhang` pads the bar below its content, so the safe-area bar, and with it the edge effect, reaches that far while
+ the scroll view's inset stays the bar's height. The element shape covers the padding too, so the blur reaches its end.
  */
 private struct EdgeBarModifier: ViewModifier {
   let edge: VerticalEdge
   let height: Double
+  let overhang: Double
   let elementOpacity: Double
   let bar: AnyView
 
@@ -99,6 +141,7 @@ private struct EdgeBarModifier: ViewModifier {
     let sizedBar = bar
       .frame(maxWidth: .infinity)
       .frame(height: max(height, 0))
+      .padding(.bottom, max(overhang, 0))
       .background(EdgeElementShape(edge: edge, opacity: elementOpacity))
 
 #if compiler(>=6.2)
@@ -113,18 +156,6 @@ private struct EdgeBarModifier: ViewModifier {
   }
 }
 
-/**
- UIKit sizes the effect around the elements it recognises (text, controls, glass), and React Native content counts as
- none, so each bar sits on an invisible SwiftUI `Button`. Its content has to stay `Color.red.opacity(opacity)`:
- `Color.clear`, `Color.black.opacity(0)` and `.accessibilityHidden(true)` all stopped the effect when tried.
-
- iOS 27 no longer counts the button on its own: the effect view keeps the bar's height, but its backdrop layers (the
- blur itself) stop at the status bar or the navigation bar, and the content under the bar stays sharp. A text element
- still counts, hidden from VoiceOver too, and the blur reaches past its far side, so a single space is laid on the
- bar's inner edge (the bottom of a top bar, the top of a bottom one). A clear image, the button without
- `allowsHitTesting(false)`, a scroll-edge element interaction added at runtime and a 2 % opacity did not count; glass
- counted only in part. iOS 26 measures the same as before.
- */
 /**
  Syncs the top inset again whenever a new scroll child mounts. `ScrollEdgeTopBarView` syncs only when its own height
  changes, so a list mounted from a bar height JS measured before the bar got its safe area, while the bar had already
@@ -146,6 +177,18 @@ private struct ScrollableKeyChangeModifier: ViewModifier {
   }
 }
 
+/**
+ UIKit sizes the effect around the elements it recognises (text, controls, glass), and React Native content counts as
+ none, so each bar sits on an invisible SwiftUI `Button`. Its content has to stay `Color.red.opacity(opacity)`:
+ `Color.clear`, `Color.black.opacity(0)` and `.accessibilityHidden(true)` all stopped the effect when tried.
+
+ iOS 27 no longer counts the button on its own: the effect view keeps the bar's height, but its backdrop layers (the
+ blur itself) stop at the status bar or the navigation bar, and the content under the bar stays sharp. A text element
+ still counts, hidden from VoiceOver too, and the blur reaches past its far side, so a single space is laid on the
+ bar's inner edge (the bottom of a top bar, the top of a bottom one). A clear image, the button without
+ `allowsHitTesting(false)`, a scroll-edge element interaction added at runtime and a 2 % opacity did not count; glass
+ counted only in part. iOS 26 measures the same as before.
+ */
 private struct EdgeElementShape: View {
   let edge: VerticalEdge
   let opacity: Double
@@ -173,15 +216,22 @@ private struct EdgeEffectTarget: Equatable {
   let settings: EdgeEffectSettings
 }
 
+/** `topEffect` is the style the top edge shows now: `topBarOverhangEffect` while the overhang shows. */
 private struct EdgeEffectSettings: Equatable {
   let effect: ScrollEdgeEffectOption
+  let topEffect: ScrollEdgeEffectOption
   let isTopHidden: Bool
   let isContentScrollView: Bool
+  let isTopContentScrollView: Bool
+  let topBarOverhangStart: Double?
 
   init(props: ScrollEdgeContainerProps) {
     effect = props.effect
+    topEffect = props.visibleTopEffect
     isTopHidden = props.isTopEdgeEffectHidden
     isContentScrollView = props.isContentScrollView
+    isTopContentScrollView = props.isTopContentScrollView
+    topBarOverhangStart = props.topBarOverhangStart
   }
 }
 
@@ -208,17 +258,40 @@ func configureScrollChild(in host: ScrollEdgeContainerHost) {
   let topBar = children.indices.contains(1) ? topBarView(in: children[1].uiView) : nil
   let scrollable = children.first?.uiView as? ScrollEdgeScrollableView
   configureEdgeEffects(in: scrollable, settings: EdgeEffectSettings(props: props), topBar: topBar)
+  observeOverhang(of: props, in: scrollable)
   topBar?.scrollChildDidChange()
+}
+
+/**
+ Watches the scroll child for `topBarOverhangStart` and shows the overhang and its top style while the content has
+ scrolled past it. Natively, in the scroll view's own call: driven from React the fog grew a few frames late and the
+ strip under the bar flashed white. No scroll child (or no start) hides the overhang.
+ */
+@MainActor
+private func observeOverhang(of props: ScrollEdgeContainerProps, in scrollable: ScrollEdgeScrollableView?) {
+  guard let scrollView = scrollable?.scrollView else {
+    props.setTopBarOverhanging(false)
+    return
+  }
+  ScrollEdgeOverhangObserver.apply(to: scrollView, start: props.topBarOverhangStart) { [weak props, weak scrollView] isOverhanging in
+    guard let props, let scrollView else {
+      return
+    }
+    props.setTopBarOverhanging(isOverhanging)
+    applyTopEffect(props.visibleTopEffect, to: scrollView)
+  }
 }
 
 /**
  Edge-effect state survives Fabric view recycling: a sheet that hides both vertical edges of the scroll view it pins
  hands that `UIScrollView` on to the next React Native scroll view with its edges still hidden. So both edges are
- set again (the top one hidden only with `isTopHidden` or by `ScrollEdgeTopEffectGate`, style from `effect`) whenever
- the scroll child changes — SwiftUI's `.scrollEdgeEffectStyle` never reaches a hosted UIKit scroll view.
+ set again (the top one hidden only with `isTopHidden` or by `ScrollEdgeTopEffectGate`, its style from `topEffect`, the
+ bottom one's from `effect`) whenever the scroll child changes — SwiftUI's `.scrollEdgeEffectStyle` never reaches a
+ hosted UIKit scroll view.
 
  `isContentScrollView` makes the scroll view its view controller's content scroll view for the bottom edge, the one
  the iOS 26 tab bar watches to minimise on scroll; UIKit otherwise takes the screen's first scroll view.
+ `isTopContentScrollView` does the same for the top edge (`registerTopContentScrollView`).
  */
 @MainActor
 private func configureEdgeEffects(
@@ -236,6 +309,10 @@ private func configureEdgeEffects(
     owningViewController(of: scrollView)?.setContentScrollView(scrollView, for: .bottom)
   }
 
+  if settings.isTopContentScrollView {
+    registerTopContentScrollView(scrollView)
+  }
+
   ScrollEdgeTopEffectGate.apply(
     to: scrollView,
     in: scrollable,
@@ -243,16 +320,37 @@ private func configureEdgeEffects(
     followsNavigationBar: topBar?.followsNavigationBar ?? false
   )
 
+  applyTopEffect(settings.topEffect, to: scrollView)
+
 #if compiler(>=6.2)
   guard #available(iOS 26.0, *) else {
     return
   }
 
-  let style = settings.effect.edgeEffectStyle
-  scrollView.topEdgeEffect.style = style
   scrollView.bottomEdgeEffect.isHidden = false
-  scrollView.bottomEdgeEffect.style = style
+  scrollView.bottomEdgeEffect.style = settings.effect.edgeEffectStyle
 #endif
+}
+
+/** Sets the top edge's style, only when it differs, since every write restyles the effect. */
+@MainActor
+func applyTopEffect(_ effect: ScrollEdgeEffectOption, to scrollView: UIScrollView) {
+#if compiler(>=6.2)
+  guard #available(iOS 26.0, *), scrollView.topEdgeEffect.style != effect.edgeEffectStyle else {
+    return
+  }
+  scrollView.topEdgeEffect.style = effect.edgeEffectStyle
+#endif
+}
+
+/**
+ The style a scroll view leaving the container gets back, the container's default: React Native recycles scroll views,
+ and a `hard` top would otherwise follow this `UIScrollView` into the next list. A remount under a new `key` often gets
+ the same view back, and its setup restyles it a main-queue turn later, so the default is what it shows meanwhile.
+ */
+@MainActor
+func resetTopEffect(of scrollView: UIScrollView) {
+  applyTopEffect(.soft, to: scrollView)
 }
 
 @MainActor
@@ -260,6 +358,50 @@ private func owningViewController(of view: UIView) -> UIViewController? {
   var responder: UIResponder? = view
   while let current = responder {
     if let controller = current as? UIViewController {
+      return controller
+    }
+    responder = current.next
+  }
+  return nil
+}
+
+private let topContentScrollViewAttempts = 20
+
+/**
+ Makes the scroll view the screen's content scroll view for the top edge, the one the navigation bar follows to collapse
+ its large title and hide a search field that hides on scroll. UIKit looks only in the screen's first subview chain and
+ finds nothing inside a SwiftUI host. It goes to the view controller whose parent is the `UINavigationController` (the
+ nearest one is SwiftUI's hosting controller), retried with a growing delay until the scroll view is in a window.
+ */
+@MainActor
+private func registerTopContentScrollView(_ scrollView: UIScrollView, attempt: Int = 0) {
+  guard #available(iOS 15.0, *) else {
+    return
+  }
+  if scrollView.window != nil, let controller = navigationScreenController(of: scrollView) {
+    if controller.contentScrollView(for: .top) !== scrollView {
+      controller.setContentScrollView(scrollView, for: .top)
+    }
+    return
+  }
+  guard attempt < topContentScrollViewAttempts else {
+    return
+  }
+  DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 * Double(attempt + 1)) { [weak scrollView] in
+    MainActor.assumeIsolated {
+      guard let scrollView else {
+        return
+      }
+      registerTopContentScrollView(scrollView, attempt: attempt + 1)
+    }
+  }
+}
+
+@MainActor
+private func navigationScreenController(of view: UIView) -> UIViewController? {
+  var responder: UIResponder? = view
+  while let current = responder {
+    if let controller = current as? UIViewController, controller.parent is UINavigationController {
       return controller
     }
     responder = current.next

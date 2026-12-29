@@ -92,7 +92,9 @@ const SEARCH_LIST = `const headerHeight = useSearchHeaderInset()
   flex={1}
   headerInset
   initialTopBarHeight={headerHeight + 52}
+  insetNudge={false}
   topBar={<Box h={52} />}
+  topContentScrollView
 >
   <RnFlatList contentInsetAdjustmentBehavior="never" data={items} renderItem={renderItem} />
 </ScrollEdgeContainer>`
@@ -304,7 +306,7 @@ export const header: Guide = {
         <CodeBlock code={SEARCH_ANCHOR} />
         <P>
           {
-            'A list under such a header can follow it the same way. Run it under the header and pass `headerInset` to `ScrollEdgeContainer` (iOS). The top bar then holds only what sits under the header. Start `initialTopBarHeight` at `useSearchHeaderInset()` plus that bar, never lower.'
+            'A list under such a header can follow it the same way. Run it under the header and pass `headerInset` to `ScrollEdgeContainer` (iOS). The top bar then holds only what sits under the header. Start `initialTopBarHeight` at `useSearchHeaderInset()` plus that bar, never lower. `topContentScrollView` lets the header collapse and hide its field as the list scrolls, and `insetNudge={false}` lets it expand again at the top.'
           }
         </P>
         <CodeBlock code={SEARCH_LIST} />

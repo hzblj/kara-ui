@@ -7,7 +7,8 @@ import UIKit
  top bar's inset and first placement), so a scroll view remounted under the same `key` is set up too: after a Fast
  Refresh remount the navigation bar kept following the removed scroll view. The setup takes the child mounted last,
  because Reanimated keeps an outgoing child with `exiting` descendants mounted next to the new one for a moment, and the
- first scroll view in the wrapper was the dead one.
+ first scroll view in the wrapper was the dead one. A child that leaves takes its edge-effect gate, its overhang
+ observer and its top style with it, and the setup runs for whatever is left, nothing included, so the overhang hides.
  */
 public final class ScrollEdgeScrollableView: ExpoView {
   private weak var currentChild: UIView?
@@ -26,15 +27,15 @@ public final class ScrollEdgeScrollableView: ExpoView {
   public override func unmountChildComponentView(_ childComponentView: UIView, index: Int) {
     if let scrollView = firstScrollView(in: childComponentView) {
       ScrollEdgeTopEffectGate.detach(from: scrollView)
+      ScrollEdgeOverhangObserver.detach(from: scrollView)
+      resetTopEffect(of: scrollView)
     }
     super.unmountChildComponentView(childComponentView, index: index)
     guard currentChild === childComponentView else {
       return
     }
     currentChild = subviews.last
-    if currentChild != nil {
-      scheduleSetup()
-    }
+    scheduleSetup()
   }
 
   private func scheduleSetup() {

@@ -55,9 +55,15 @@ export const ScrollEdgeContainer: ScrollEdgeContainerComponent = ({
   headerInset: _headerInset,
   initialBottomBarHeight: _initialBottomBarHeight,
   initialTopBarHeight: _initialTopBarHeight,
+  insetNudge: _insetNudge,
   testID,
   topBar,
+  topBarOverhang: _topBarOverhang,
+  topBarOverhangEffect: _topBarOverhangEffect,
+  topBarOverhangStart: _topBarOverhangStart,
+  topContentScrollView: _topContentScrollView,
   topEdgeEffectHidden: _topEdgeEffectHidden,
+  topEffect: _topEffect,
   ...sx
 }: ScrollEdgeContainerProps) => {
   const topFilled = useSharedValue<number>(opacity.o0)
