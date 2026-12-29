@@ -16,6 +16,7 @@ export const useHeaderOptions = ({
   backHidden,
   largeTitle,
   leadingActions,
+  scrollToTopRequest,
   search,
   subtitle,
   title,
@@ -25,7 +26,15 @@ export const useHeaderOptions = ({
   trailingActions,
 }: HeaderParams): HeaderOptionsResult => {
   const theme = useAppTheme()
-  const headerTitle = useHeaderTitle({largeTitle, subtitle, title, titleHidden, titleRevealProgress, titleTransition})
+  const headerTitle = useHeaderTitle({
+    largeTitle,
+    scrollToTopRequest,
+    subtitle,
+    title,
+    titleHidden,
+    titleRevealProgress,
+    titleTransition,
+  })
 
   const actionOptions = useMemo(
     () => toHeaderOptions({backHidden, leadingActions, trailingActions}, theme),

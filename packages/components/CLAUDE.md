@@ -260,7 +260,10 @@ the stack's options gave it; an empty array clears it. `separated` ends the caps
 the system's headers do. `back` and `close` fall back to kara's glyphs. On Android a trailing `close` on a screen
 without its back button moves to the navigation icon's place (Material's full-screen dialog), and menu submenus are
 listed in place, since its dropdown does not nest. The bar items are React Navigation's `unstable_` API: check them
-after a native stack upgrade.
+after a native stack upgrade. On iOS a `custom` action's element sits in kara-native's `ScrollToTopGuard`: on iOS 27
+(iPadOS 26) a tap anywhere in the bar also scrolls the screen to its top, native bar buttons swallow that tap and a
+React Native `Pressable` does not, so the action ran and the list jumped. Drop it for react-native-screens' own guard
+once kara is past 4.26.
 
 **Titles.** `title` alone is the native title. `subtitle` puts title and subtitle on the leading side: on iOS 26 as the
 navigation item's own (`NavigationItemSubtitle` from `headerBackground`, which sits in the screen's tree, with the
@@ -277,7 +280,9 @@ as Material's large top app bar collapses. An unset `largeTitle` leaves the stac
 `headerLargeTitleEnabled`, and the result's `inlineLargeTitle` is kara-native's `InlineLargeTitle`, which turns the
 `.always` react-native-screens writes on every header update into `.inline`. The screen renders it itself, after the
 list, never from `headerBackground`: the native stack mounts that before the content, so it would be the screen's first
-view and UIKit would no longer find the list in the `subviews[0]` chain. Android shows the bar's plain title.
+view and UIKit would no longer find the list in the `subviews[0]` chain. Android shows the bar's plain title. Its
+`scrollToTopRequest` (a counter in `HeaderParams`) scrolls the list to its very top natively, a stacked search that
+has scrolled away shown again, which `scrollTo` (clamped to the inset) and `useHeaderScrollToTop` cannot reach.
 
 **Hero header.** `useHeroHeader` runs the content under a transparent bar (`HERO_HEADER_SCREEN_OPTIONS`, static, so the
 first frame has no large title) and fades the header in while 50 to 70 % of the hero's part under the bar scrolls

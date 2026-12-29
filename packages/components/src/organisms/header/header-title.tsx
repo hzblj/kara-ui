@@ -122,10 +122,9 @@ const CollapsingTitle = ({
   )
 }
 
-const INLINE_LARGE_TITLE = <NativeInlineLargeTitle />
-
 type TitleParams = {
   largeTitle?: boolean | 'inline'
+  scrollToTopRequest?: number
   subtitle?: string
   title?: string
   titleHidden: boolean
@@ -141,6 +140,7 @@ type TitleParams = {
  */
 export const useHeaderTitle = ({
   largeTitle,
+  scrollToTopRequest,
   subtitle,
   title,
   titleHidden,
@@ -232,7 +232,10 @@ export const useHeaderTitle = ({
     [isAndroidLargeTitle, largeTitleHeight, title]
   )
 
-  const inlineLargeTitle = largeTitle === 'inline' ? INLINE_LARGE_TITLE : null
+  const inlineLargeTitle = useMemo(
+    () => (largeTitle === 'inline' ? <NativeInlineLargeTitle scrollToTopRequest={scrollToTopRequest} /> : null),
+    [largeTitle, scrollToTopRequest]
+  )
 
   return {inlineLargeTitle, largeTitle: largeTitleRow, onScroll, options, revealed}
 }

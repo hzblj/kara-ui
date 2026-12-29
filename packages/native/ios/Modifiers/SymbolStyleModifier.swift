@@ -56,7 +56,7 @@ internal struct SymbolStyleModifier: ViewModifier, Record {
     content
       .modifier(SymbolColors(
         renderingMode: renderingMode,
-        color: color ?? .primary,
+        color: color,
         secondaryColor: secondaryColor,
         tertiaryColor: tertiaryColor,
         gradient: gradient
@@ -66,9 +66,13 @@ internal struct SymbolStyleModifier: ViewModifier, Record {
   }
 }
 
+/**
+ * The rendering mode and its colours. Without a `color` the symbol keeps the foreground it inherits (a button label's
+ * colour, say) instead of turning `.primary`; only a palette, which needs a first colour, falls back to `.primary`.
+ */
 private struct SymbolColors: ViewModifier {
   let renderingMode: String?
-  let color: Color
+  let color: Color?
   let secondaryColor: Color?
   let tertiaryColor: Color?
   let gradient: Bool
@@ -81,14 +85,31 @@ private struct SymbolColors: ViewModifier {
   private func colored(_ content: Content) -> some View {
     switch renderingMode {
     case "hierarchical":
-      content.symbolRenderingMode(.hierarchical).foregroundStyle(color)
+      content.symbolRenderingMode(.hierarchical).modifier(Foreground(color: color, tinted: false))
     case "palette":
-      let secondary = secondaryColor ?? color
-      content.symbolRenderingMode(.palette).foregroundStyle(color, secondary, tertiaryColor ?? secondary)
+      let primary = color ?? .primary
+      let secondary = secondaryColor ?? primary
+      content.symbolRenderingMode(.palette).foregroundStyle(primary, secondary, tertiaryColor ?? secondary)
     case "multicolor":
-      content.symbolRenderingMode(.multicolor).foregroundStyle(color).tint(color)
+      content.symbolRenderingMode(.multicolor).modifier(Foreground(color: color, tinted: true))
     default:
-      content.symbolRenderingMode(.monochrome).foregroundStyle(color)
+      content.symbolRenderingMode(.monochrome).modifier(Foreground(color: color, tinted: false))
+    }
+  }
+
+  private struct Foreground: ViewModifier {
+    let color: Color?
+    let tinted: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+      if let color, tinted {
+        content.foregroundStyle(color).tint(color)
+      } else if let color {
+        content.foregroundStyle(color)
+      } else {
+        content
+      }
     }
   }
 

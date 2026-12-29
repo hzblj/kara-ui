@@ -201,7 +201,7 @@ export const header: Guide = {
               'A label: “Edit”, “Done”. `prominent` on iOS. `collapsedIcon` with `collapsed` turns it into an icon, a morph on iOS 26 (give it a `testID`).',
             ],
             ['`menu`', 'An icon that opens a menu. Rows, sections (`submenu`), `checked`, `destructive`.'],
-            ['`custom`', 'Any React Native element.'],
+            ['`custom`', 'Any React Native element. Pressing it never scrolls the screen to the top on iOS 27.'],
           ]}
         />
         <List
@@ -241,6 +241,11 @@ export const header: Guide = {
           }
         </P>
         <CodeBlock code={INLINE_LARGE_TITLE} />
+        <P>
+          {
+            'Bump `scrollToTopRequest` (a counter) to scroll such a screen back to its top (iOS). A search field that has scrolled away comes back with it.'
+          }
+        </P>
       </Section>
 
       <Section id="title-transition" title="Title transition">

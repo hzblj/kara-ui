@@ -1,5 +1,6 @@
 import {iconResourceName} from '@hzblj/expo-native-icons'
 import {GLYPHS} from '@hzblj/kara-native'
+import {ScrollToTopGuard} from '@hzblj/kara-native/swift-ui'
 import type {Theme} from '@hzblj/kara-theme'
 
 import {ActivityIndicator} from '../../atoms/activity-indicator'
@@ -48,7 +49,9 @@ const toMenuElement = (item: HeaderMenuItem): NativeHeaderMenuElement => {
 
 /**
  * iOS 26 draws a bar button item monochrome whatever the navigation bar's tint, so every item takes the header's tint
- * itself (the native stack hands it to the items function); an icon action's own `color` wins.
+ * itself (the native stack hands it to the items function); an icon action's own `color` wins. A custom element sits in
+ * a `ScrollToTopGuard`: on iOS 27 a tap in the bar also scrolls the screen to its top, and only native buttons swallow
+ * that tap.
  */
 const toItem = (
   action: HeaderAction,
@@ -130,7 +133,11 @@ const toItem = (
         type: 'menu',
       }
     case 'custom':
-      return {element: action.element, hidesSharedBackground: action.separated, type: 'custom'}
+      return {
+        element: <ScrollToTopGuard>{action.element}</ScrollToTopGuard>,
+        hidesSharedBackground: action.separated,
+        type: 'custom',
+      }
   }
 }
 

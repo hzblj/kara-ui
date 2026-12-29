@@ -29,6 +29,9 @@ import type {HeaderSearchInputComponent} from './header-search-input.types'
 import {HeroHeaderBackground as AndroidHeroHeaderBackground} from './hero-header-background.android'
 import {HeroHeaderBackground as IosHeroHeaderBackground} from './hero-header-background.ios'
 import type {HeroHeaderBackgroundComponent} from './hero-header-background.types'
+import {NativeInlineLargeTitle as AndroidNativeInlineLargeTitle} from './native-inline-large-title.android'
+import {NativeInlineLargeTitle as IosNativeInlineLargeTitle} from './native-inline-large-title.ios'
+import type {NativeInlineLargeTitleComponent} from './native-inline-large-title.types'
 import {NativeSubtitle as AndroidNativeSubtitle} from './native-subtitle.android'
 import {NativeSubtitle as IosNativeSubtitle} from './native-subtitle.ios'
 import type {NativeSubtitleComponent} from './native-subtitle.types'
@@ -60,6 +63,8 @@ export const _iosHeaderSearchInput: HeaderSearchInputComponent = IosHeaderSearch
 export const _androidHeaderSearchInput: HeaderSearchInputComponent = AndroidHeaderSearchInput
 export const _iosHeroHeaderBackground: HeroHeaderBackgroundComponent = IosHeroHeaderBackground
 export const _androidHeroHeaderBackground: HeroHeaderBackgroundComponent = AndroidHeroHeaderBackground
+export const _iosNativeInlineLargeTitle: NativeInlineLargeTitleComponent = IosNativeInlineLargeTitle
+export const _androidNativeInlineLargeTitle: NativeInlineLargeTitleComponent = AndroidNativeInlineLargeTitle
 export const _iosNativeSubtitle: NativeSubtitleComponent = IosNativeSubtitle
 export const _androidNativeSubtitle: NativeSubtitleComponent = AndroidNativeSubtitle
 
