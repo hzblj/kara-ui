@@ -6,8 +6,9 @@ import UIKit
 
  That cancel is a `UIButton` with a `UIButton.Configuration` and no public API, so this takes the first `UIButton` of
  the search bar outside its text field and sets the image from a `configurationUpdateHandler` (UIKit sets none there),
- again on every begin editing, since the button may appear only then. Older iOS has a text cancel button (no
- configuration image) and keeps it.
+ again on every begin editing, since the button may appear only then. The image is set without animation: inside
+ UIKit's presentation the swap cross-faded from the system cross over about 0.3 s. Older iOS has a text cancel button
+ (no configuration image) and keeps it.
 
  The integrated search's close (`integratedButton`) is another thing: a system `.close` bar item beside the field, which
  takes no image and gets its `xmark` back on every update. No public API replaces it while the field is focused, and
@@ -131,9 +132,14 @@ final class SearchFieldAppearance {
         return
       }
       configuration.image = image
-      button.configuration = configuration
+      UIView.performWithoutAnimation {
+        button.configuration = configuration
+      }
     }
-    button.setNeedsUpdateConfiguration()
+    UIView.performWithoutAnimation {
+      button.updateConfiguration()
+      button.layoutIfNeeded()
+    }
   }
 
   private func resetCancelButton() {

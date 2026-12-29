@@ -1,16 +1,22 @@
 import UIKit
 
-/// Hears when the screen's header search is about to present or dismiss.
+/// Hears when the screen's header search is about to present or dismiss, and when a dismissal has ended.
 @MainActor
 protocol SearchPresentationListener: AnyObject {
   func searchWillPresent()
   func searchWillDismiss()
+  func searchDidDismiss()
+}
+
+extension SearchPresentationListener {
+  func searchDidDismiss() {}
 }
 
 /// The search controller's delegate, one per controller and kept on it, forwarding to every listener. UIKit presents and
 /// dismisses a header search without `setActive(_:)` when the field is tapped or the cancel button pressed, so KVO on
-/// `isActive` hears nothing then; the delegate's `will…` calls come in the same turn as the bar transition starts.
-/// react-native-screens sets no delegate, so anything else that needs it joins as a listener.
+/// `isActive` hears nothing then; the delegate's `will…` calls come in the same turn as the bar transition starts, and
+/// `didDismiss` once the bar has landed (1.1 to 1.2 s after `willDismiss` on iOS 26). react-native-screens sets no
+/// delegate, so anything else that needs it joins as a listener.
 @MainActor
 final class SearchPresentationRelay: NSObject, UISearchControllerDelegate {
   private static var relayKey: UInt8 = 0
@@ -44,6 +50,12 @@ final class SearchPresentationRelay: NSObject, UISearchControllerDelegate {
   func willDismissSearchController(_ searchController: UISearchController) {
     for listener in currentListeners() {
       listener.searchWillDismiss()
+    }
+  }
+
+  func didDismissSearchController(_ searchController: UISearchController) {
+    for listener in currentListeners() {
+      listener.searchDidDismiss()
     }
   }
 

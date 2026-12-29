@@ -3,6 +3,7 @@ import type {NativeIconEffectRecord} from '@hzblj/expo-native-icons'
 import type {ColorValue} from 'react-native'
 
 export type SymbolStyleParams = {
+  /** The symbol's colour. Unset keeps the foreground it inherits, such as a button label's colour. */
   color?: ColorValue
   /** The effect, flattened by `nativeIconEffectRecord`. */
   effect?: NativeIconEffectRecord

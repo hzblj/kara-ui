@@ -136,7 +136,10 @@ export type HeaderMenu = HeaderActionBase & {
   type: 'menu'
 }
 
-/** Any React Native element in the header, for what the other actions cannot draw: an avatar, a count. */
+/**
+ * Any React Native element in the header, for what the other actions cannot draw: an avatar, a count. Pressing it never
+ * also scrolls the screen to its top, as a tap in the bar does on iOS 27.
+ */
 export type HeaderCustomAction = {
   /** The element, laid out at its own size. */
   element: ReactElement
@@ -179,6 +182,11 @@ export type HeaderParams = {
    * side as the stack's options have it; an empty array clears it.
    */
   leadingActions?: HeaderAction[]
+  /**
+   * iOS, with `largeTitle: 'inline'`: each change (a counter) scrolls the list to its very top, also bringing back a
+   * stacked search that has scrolled away, which `scrollTo` cannot reach. The first value does nothing.
+   */
+  scrollToTopRequest?: number
   /**
    * A search field in the header, from `useHeaderSearch`: UIKit's search bar under the title on iOS. Android has no
    * field in its top app bar, so `useHeaderSearch` gives the screen a row of its own to put under it.
