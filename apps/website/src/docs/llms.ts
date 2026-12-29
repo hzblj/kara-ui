@@ -75,6 +75,7 @@ export const llmsFull = () => {
       doc.code,
       '```',
       '',
+      ...(doc.examples ?? []).flatMap(example => [`${example.title}:`, '', '```tsx', example.code, '```', '']),
       ...tables,
       ...(doc.notes?.length ? ['Notes:', '', ...doc.notes.map(note => `- ${note}`), ''] : []),
     ]

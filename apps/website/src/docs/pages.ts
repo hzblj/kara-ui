@@ -52,6 +52,11 @@ export const GUIDES = {
     href: '/docs',
     title: 'Introduction',
   },
+  loading: {
+    description: 'Skeletons shaped like the content, and the crossfade or morph that hands over to it.',
+    href: '/docs/loading',
+    title: 'Loading states',
+  },
   motion: {
     description:
       'Arriving, leaving and changing state: motion presets, animated sx changes and Stagger, reduced with the user.',
@@ -101,6 +106,7 @@ export const NAV: NavGroup[] = [
       link('hosts'),
       link('styling'),
       link('motion'),
+      link('loading'),
       link('theming'),
       link('tokens'),
       link('icons'),
@@ -128,6 +134,7 @@ export const READING_ORDER: DocsPage[] = [
   GUIDES.hosts,
   GUIDES.styling,
   GUIDES.motion,
+  GUIDES.loading,
   GUIDES.theming,
   GUIDES.tokens,
   GUIDES.icons,

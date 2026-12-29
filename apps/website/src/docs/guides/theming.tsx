@@ -130,6 +130,14 @@ export const theming: Guide = {
         </P>
       </Section>
 
+      <Section id="skeletons" title="Skeletons">
+        <P>
+          {
+            "Skeleton bones take `fill.quaternary`, `fill.secondary` for `strong` and `fill.inverse` for `inverse`. The shimmer takes `fill.shimmer.base`, or `fill.shimmer.inverse` over inverse bones; its alpha is the strength. Override them like any colour: `fill: {shimmer: {base: adaptive({dark: '#ffffff14', light: '#ffffffa3'})}}`."
+          }
+        </P>
+      </Section>
+
       <Section id="fonts" title="Your own typeface">
         <P>
           {
@@ -177,6 +185,8 @@ export const theming: Guide = {
     {id: 'define', label: 'A theme'},
     {id: 'colour-kinds', label: 'Three kinds of colour'},
     {id: 'appearance', label: 'Light and dark'},
+    {id: 'ripple', label: 'Ripple'},
+    {id: 'skeletons', label: 'Skeletons'},
     {id: 'fonts', label: 'Your own typeface'},
     {id: 'type-scale', label: 'The type scale'},
     {id: 'reading', label: 'Reading the theme'},

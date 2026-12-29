@@ -113,7 +113,8 @@ export const accessibility: Guide = {
             ['`animate`', 'colours, opacity and the transform', 'only the colours and the opacity'],
             ['`Pressable`', 'eases down to `pressedScale`', 'dims to `pressedOpacity` instead'],
             ['`Snackbar`', '`slide` or `scale` in and out', 'fades'],
-            ['`Skeleton`', 'pulses', 'holds still'],
+            ['`Skeleton`', 'the highlight sweeps across', 'holds still'],
+            ['`Skeleton.Slot`', 'resizes from its skeleton to its content', 'snaps, and the skeleton fades'],
             ['`Collapsible` (Android)', 'expands, the chevron turns', 'fades, the chevron snaps'],
             ['`Stepper` (iOS)', 'the value rolls to the next one', 'cross-fades'],
           ]}

@@ -941,22 +941,85 @@ export const COMPONENTS: ComponentDoc[] = [
     types: ['ActivityIndicatorProps'],
   },
   {
-    code: `<Box flexDirection="row" gap="s12">
-  <Skeleton borderRadius="full" h={48} w={48} />
-  <Box flex={1} gap="s8">
-    <Skeleton h={14} w={140} />
-    <Skeleton h={14} />
+    code: `<Skeleton.Reveal isLoading={isLoading} placeholder={<OrderSkeleton />}>
+  <Order order={order} />
+</Skeleton.Reveal>
+
+const OrderSkeleton = () => (
+  <Box flexDirection="row" gap="s12">
+    <Skeleton borderRadius="full" h={48} w={48} />
+    <Box flex={1}>
+      <Skeleton.Text lines={['55%']} variant="body" />
+      <Skeleton.Text lines={['35%']} variant="subheadline" />
+    </Box>
   </Box>
-</Box>`,
-    exports: ['Skeleton'],
+)`,
+    examples: [
+      {code: "<Skeleton.Text lines={['100%', '60%']} variant=\"body\" />", title: 'Lines of text'},
+      {
+        code: `const reveal = useSkeletonReveal(isLoading)
+
+<Skeleton.Scope reveal={reveal}>
+  <Skeleton.Placeholder gap="s12">{skeletonRows}</Skeleton.Placeholder>
+  <Skeleton.Content gap="s12">{rows}</Skeleton.Content>
+</Skeleton.Scope>`,
+        title: 'Crossfade a screen',
+      },
+      {
+        code: `<Skeleton.Scope reveal={reveal}>
+  <Skeleton.Slot placeholder={<Skeleton.Text lines={['50%']} variant="headline" />}>
+    <RnText variant="headline">{order.title}</RnText>
+  </Skeleton.Slot>
+  <Skeleton.Slot placeholder={<Skeleton borderRadius="medium" h={48} />}>
+    {order.note ? <Note note={order.note} /> : null}
+  </Skeleton.Slot>
+</Skeleton.Scope>`,
+        title: 'Morph sections of any height',
+      },
+      {
+        code: `<Skeleton.Crossfade placeholder={<RowSkeleton />}>
+  <Skeleton.Fade>
+    <RnText>{row.title}</RnText>
+  </Skeleton.Fade>
+</Skeleton.Crossfade>`,
+        title: 'A row of a list that drops its skeleton rows',
+      },
+      {
+        code: `<Skeleton.Pause isPaused={!isFocused}>
+  <OrdersScreen />
+</Skeleton.Pause>`,
+        title: 'Hold the bones still',
+      },
+    ],
+    exports: ['Skeleton', 'useSkeletonReveal'],
     group: 'feedback',
     host: 'rn',
     id: 'skeleton',
     name: 'Skeleton',
-    notes: ['Leave `width` unset and it fills the row, the usual shape for a line of text.'],
+    notes: [
+      'One highlight sweeps across every bone on screen in a single slanted stream, however late a bone mounts.',
+      'Leave `w` unset and a bone fills the row. `Skeleton.Text` lines are as tall as the text they stand for, at the user’s text size.',
+      '`tone`: `default` on a page or a card, `strong` where a bone has to read on a grey surface, `inverse` on `surface.high.contrast`.',
+      'The skeleton shows at once and the content always crossfades in, however fast it came. Pass the first load, never a background refetch.',
+      'Which hand-over fits which screen: see [Loading states](/docs/loading).',
+      'With Reduce Motion on, the bones hold still and the hand-over only fades. `Skeleton.Pause` holds them still on a screen that is not focused or in an end-to-end run.',
+    ],
     renders: {android: 'Reanimated view', ios: 'Reanimated view'},
-    summary: 'Pulsing placeholders for content on its way.',
-    types: ['SkeletonProps'],
+    summary: 'Shimmering placeholders shaped like the content, and the hand-over to it.',
+    types: [
+      'SkeletonProps',
+      'SkeletonTextProps',
+      'SkeletonRevealProps',
+      'SkeletonScopeProps',
+      'SkeletonPlaceholderProps',
+      'SkeletonContentProps',
+      'SkeletonSlotProps',
+      'SkeletonCrossfadeProps',
+      'SkeletonFadeProps',
+      'SkeletonPauseProps',
+      'SkeletonRevealOptions',
+      'SkeletonRevealState',
+    ],
   },
   {
     code: '<Snackbar actionLabel="Undo" message="Item deleted" onAction={undo} visible={deleted} />',

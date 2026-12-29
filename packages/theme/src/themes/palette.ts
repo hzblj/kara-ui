@@ -84,12 +84,25 @@ export const palette = {
       disabled: adaptive({dark: redAlpha[5], light: red[19]}),
       primary: native({android: 'error', ios: 'systemRedColor'}),
     },
+    /**
+     * A fill on the inverted surface (`surface.high.contrast`), which is dark in the light appearance and light in the
+     * dark one: an `inverse` skeleton bone.
+     */
+    inverse: adaptive({dark: blackAlpha[7], light: whiteAlpha[7]}),
     quaternary: native({android: 'surfaceContainerHighest', ios: 'quaternarySystemFillColor'}),
     /**
      * Every ripple on Android — Compose controls and React Native pressables alike — in one colour instead of each
      * control's content colour. Its alpha is the ripple's strength. iOS has no ripple and never reads it.
      */
     ripple: adaptive({dark: whiteAlpha[7], light: blackAlpha[5]}),
+    /** A step above `fill.tertiary`, for a fill that has to read on a grey surface: a `strong` skeleton bone. */
+    secondary: native({android: 'outlineVariant', ios: 'secondarySystemFillColor'}),
+    /** The highlight a skeleton's shimmer sweeps across its bones. Its alpha is how strong the band is. */
+    shimmer: {
+      base: adaptive({dark: whiteAlpha[5], light: whiteAlpha[12]}),
+      /** Over `fill.inverse` bones, softer where the surface is dark, so the band does not streak across it. */
+      inverse: adaptive({dark: whiteAlpha[12], light: whiteAlpha[5]}),
+    },
     success: {
       base: adaptive({dark: greenAlpha[5], light: green[20]}),
       primary: native({dark: green[11], ios: 'systemGreenColor', light: green[10]}),

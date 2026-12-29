@@ -1,42 +1,29 @@
-import {timing} from '@hzblj/kara-sx'
-import {duration, opacity, useReducedMotion} from '@hzblj/kara-theme'
-import {useEffect} from 'react'
-import {cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming} from 'react-native-reanimated'
+import type {SkeletonComponent} from './skeleton.types'
+import {SkeletonBone} from './skeleton-bone'
+import {SkeletonContent} from './skeleton-content'
+import {SkeletonCrossfade} from './skeleton-crossfade'
+import {SkeletonFade} from './skeleton-fade'
+import {SkeletonPause} from './skeleton-pause'
+import {SkeletonPlaceholder} from './skeleton-placeholder'
+import {SkeletonReveal} from './skeleton-reveal'
+import {SkeletonScope} from './skeleton-scope'
+import {SkeletonSlot} from './skeleton-slot'
+import {SkeletonText} from './skeleton-text'
 
-import {Box} from '../box'
-import type {SkeletonComponent, SkeletonProps} from './skeleton.types'
-
-/** A breath, not a transition, so it sits off the scale: `slow` twice each way, at constant speed. */
-const PULSE = {...timing('slow', 'linear'), duration: duration.slow * 2}
-
-export const Skeleton: SkeletonComponent = ({borderRadius = 'small', h, testID, w}: SkeletonProps) => {
-  const reduced = useReducedMotion()
-  const pulse = useSharedValue<number>(opacity.o40)
-
-  // With motion reduced it holds still, halfway between the two ends of the pulse.
-  useEffect(() => {
-    if (reduced) {
-      cancelAnimation(pulse)
-      pulse.value = opacity.o70
-      return
-    }
-
-    pulse.value = opacity.o40
-    pulse.value = withRepeat(withTiming(opacity.o100, PULSE), -1, true)
-  }, [pulse, reduced])
-
-  const rStyle = useAnimatedStyle(() => ({opacity: pulse.value}), [])
-
-  return (
-    <Box
-      aria-hidden
-      bg="fill.quaternary"
-      borderRadius={borderRadius}
-      h={h}
-      style={rStyle}
-      testID={testID}
-      w={w}
-      wide={w === undefined}
-    />
-  )
-}
+/**
+ * Loading states shaped like the UI they stand for. `Skeleton` is a bone and `Skeleton.Text` lines of text; the rest
+ * hands a screen over from its skeleton to its content, timed by `useSkeletonReveal`: `Skeleton.Reveal` for one slot,
+ * `Skeleton.Scope` with `Skeleton.Placeholder` and `Skeleton.Content` to crossfade, `Skeleton.Slot` to morph,
+ * `Skeleton.Crossfade` and `Skeleton.Fade` for list rows. `Skeleton.Pause` holds every bone below it still.
+ */
+export const Skeleton: SkeletonComponent = Object.assign(SkeletonBone, {
+  Content: SkeletonContent,
+  Crossfade: SkeletonCrossfade,
+  Fade: SkeletonFade,
+  Pause: SkeletonPause,
+  Placeholder: SkeletonPlaceholder,
+  Reveal: SkeletonReveal,
+  Scope: SkeletonScope,
+  Slot: SkeletonSlot,
+  Text: SkeletonText,
+})

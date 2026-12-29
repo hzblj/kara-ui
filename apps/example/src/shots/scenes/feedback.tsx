@@ -45,19 +45,44 @@ const ActivityIndicatorScene: Scene = () => (
 )
 
 const SkeletonRow = () => (
-  <Box flexDirection="row" gap="s12">
+  <Box align="center" flexDirection="row" gap="s12">
     <Skeleton borderRadius="full" h={48} w={48} />
-    <Box flex={1} gap="s8" justify="center">
-      <Skeleton h={14} w={140} />
-      <Skeleton h={14} />
+    <Box flex={1}>
+      <Skeleton.Text lines={['55%']} variant="body" />
+      <Skeleton.Text lines={['35%']} variant="subheadline" />
     </Box>
   </Box>
 )
 
-const SkeletonScene: Scene = () => (
-  <Box bg="surface.primary" borderRadius="large" gap="s20" p="s16">
-    <SkeletonRow />
-    <SkeletonRow />
+const LoadedRow = ({subtitle, title}: {subtitle: string; title: string}) => (
+  <Box align="center" flexDirection="row" gap="s12">
+    <Box bg="fill.accent.base" borderRadius="full" h={48} w={48} />
+    <Box flex={1}>
+      <RnText variant="body">{title}</RnText>
+      <RnText color="content.secondary" variant="subheadline">
+        {subtitle}
+      </RnText>
+    </Box>
+  </Box>
+)
+
+/** Shimmering on the first step (the still), then the rows crossfade in; the loop brings the skeleton back at once. */
+const SkeletonScene: Scene = ({step}) => (
+  <Box bg="surface.primary" borderRadius="large" p="s16">
+    <Skeleton.Reveal
+      isLoading={step === 0}
+      placeholder={
+        <Box gap="s20">
+          <SkeletonRow />
+          <SkeletonRow />
+        </Box>
+      }
+    >
+      <Box gap="s20">
+        <LoadedRow subtitle="Delivered, 2 items" title="Order 10482" />
+        <LoadedRow subtitle="On its way" title="Order 10377" />
+      </Box>
+    </Skeleton.Reveal>
   </Box>
 )
 
