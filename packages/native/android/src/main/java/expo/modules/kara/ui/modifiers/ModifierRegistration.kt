@@ -19,6 +19,7 @@ package expo.modules.kara.ui.modifiers
 internal object ModifierRegistration {
   private val installation by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
     registerAccessibilityModifier()
+    registerAppearModifier()
     registerUnderlineModifier()
   }
 

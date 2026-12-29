@@ -4,7 +4,6 @@ import {
   type BlurMaterial,
   BlurView,
   Box,
-  Button,
   Card,
   Divider,
   EmptyState,
@@ -215,16 +214,15 @@ const BlurViewScene: Scene = () => (
 )
 
 const EmptyStateScene: Scene = () => (
-  <Island>
-    <VStack bg="surface.primary" borderRadius="large" wide>
-      <EmptyState
-        action={<Button label="Clear filters" variant="secondary" />}
-        description="Try a different search, or clear the filters."
-        icon="search"
-        title="No results"
-      />
-    </VStack>
-  </Island>
+  <Box bg="surface.primary" borderRadius="large" wide>
+    <EmptyState
+      actionLabel="Clear filters"
+      description="Try a different search, or clear the filters."
+      icon="search"
+      onAction={() => undefined}
+      title="No results"
+    />
+  </Box>
 )
 
 const ImageScene: Scene = () => (

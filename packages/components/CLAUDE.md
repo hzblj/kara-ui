@@ -15,7 +15,7 @@ and `@hzblj/kara-native` — through their entry points only.
 | `src/atoms/rn-*` | The React Native tier — `RnView`, `RnText`, `RnIcon`, `RnScrollView`, `RnFlatList`, `RnSectionList`. Plain RN views with the same `sx` surface, for rows that host native views. |
 | `src/atoms/glass-view/` | A React Native-tier atom over the native module: iOS 26 Liquid Glass around RN children (a translucent capsule elsewhere). |
 | `src/atoms/glyph/` | `Glyph`, `RnGlyph`, `GlyphButton`: the few glyphs kara's own components draw. Internal: not in `atoms/index.ts`, so no story or docs page. |
-| `src/molecules/` | Label, LabeledContent, ListItem (and `RnListItem`, its React Native-tier row for long lists), Link, SearchBar, EmptyState, Collapsible, Pager, RadioGroup, Stepper, Tooltip — and over the native module: NavigationBar, ScrollEdgeContainer, RnTooltip. |
+| `src/molecules/` | Label, LabeledContent, ListItem (and `RnListItem`, its React Native-tier row for long lists), Link, SearchBar, Collapsible, Pager, RadioGroup, Stepper, Tooltip — and over the native module: EmptyState (kara-native's `ContentUnavailable`), NavigationBar, ScrollEdgeContainer, RnTooltip. |
 | `src/organisms/` | Sheet (TrueSheet with a native header: `Sheet.Header`, `Sheet.ScrollView`, `useSheetScroll`), ActionSheet, Alert, Menu, Form, SwipeActions, Snackbar — and over the native module: ContextMenu (long-press on React Native content, with a custom preview on iOS), FabMenu. (`Tabs` lives in `@hzblj/kara-router`, behind the `@hzblj/kara-ui/router` entry, so the main entry never imports expo-router.) |
 | `src/organisms/header/` | The `/header` entry, apart from `organisms/index.ts`: a native stack screen's header for React Navigation and Expo Router alike — `useHeader` / `useHeaderOptions` (titles, search and actions on both sides), `useHeroHeader`, `useHeaderSearch`, `useStackScreenOptions` and its presets, `HeaderInset`, `HeaderAnchor`, `useHeaderBarInset`, `useSearchHeaderInset`, `useHeaderScrollToTop`. Not in the main entry, which must not need `react-native-screens`. |
 | `src/templates/screen/` | `Screen` — the full-bleed native host every screen starts with. |
@@ -50,7 +50,7 @@ Android configs separately); a mismatch surfaces in `contract.check.ts`.
 **Native atoms need a host.** They only render inside `<Screen>` or `<Island>`.
 
 **An atom that drops into React Native layout joins a host it finds itself in.** `Picker`, `SegmentedControl`,
-`RangeSlider`, `ActivityIndicator` and `DatePicker` work without a `Screen` or `Island`, so each brings its own host or
+`RangeSlider`, `ActivityIndicator`, `DatePicker` and `EmptyState` (an `Island` of its own, sized to its content or filling with `fill`) work without a `Screen` or `Island`, so each brings its own host or
 is a plain React Native view. Each asks `useInsideHost()` and, inside one, renders straight into that host; a React
 Native view (iOS's `SegmentedControl`, `RangeSlider` and `ActivityIndicator`, Android's `DatePicker` field) goes in
 through `RNHostView`. A host
@@ -161,6 +161,11 @@ moment. Both helpers pass `ReduceMotion.Never`, because the component has honour
 `ABox`. A component that owns its `style` and wants them uses `useSplitSxMotion`, passes `motion.entering` / `exiting` /
 `layout` and `motion.style` to its Reanimated view, latches with `useAnimatedLatch` unless it is always animated, and
 marks itself with `markMotionComponent` so `Stagger` hands it the props instead of wrapping it.
+
+**Inside a native tree motion is native.** `entering` is Reanimated's and reaches React Native views only. A SwiftUI or
+Compose subtree arrives through kara-native's `appear` modifier with params from `nativeEntering` (`@hzblj/kara-sx`),
+the same presets and tokens, a fade with motion reduced. `EmptyState` passes its native view `block` (`scale`) and
+`parts` (`fadeUp`, `duration.stagger` apart) and the view applies them itself.
 
 **`Text` spans are nested `Text`, and `animate` eases their colours.** `spansOf` (`atoms/text/spans.ts`) reads the
 children: strings and nested `Text` become runs, a span keeping only its `color`. iOS renders them as `@expo/ui` Text

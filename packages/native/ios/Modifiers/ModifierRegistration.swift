@@ -23,6 +23,9 @@ import ExpoUI
  */
 enum ModifierRegistration {
   private static let installation: Void = {
+    ViewModifierRegistry.register("appear") { params, appContext, _ in
+      try AppearModifier(from: params, appContext: appContext)
+    }
     ViewModifierRegistry.register("contentScrollView") { params, appContext, _ in
       try ContentScrollViewModifier(from: params, appContext: appContext)
     }

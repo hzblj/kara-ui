@@ -1,3 +1,4 @@
+export type {AppearCurve, AppearParams} from './appear'
 export * from './availability'
 export * from './glyphs'
 export type {
