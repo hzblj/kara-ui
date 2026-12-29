@@ -6,30 +6,32 @@ import {scheduleOnRN} from 'react-native-worklets'
 import {Box} from '../box'
 import type {SkeletonSlotProps} from './skeleton.types'
 import {
+  CONTENT_ARMED,
+  CONTENT_SHOWN,
+  contentArriving,
+  contentEntering,
   nextOverlayId,
   PLACEHOLDER_FADE_TIMING,
   SkeletonLeavingContext,
   SLOT_ENTERING,
   SLOT_LAYOUT,
-  usePlateSurface,
   useSkeletonScope,
 } from './skeleton-context'
 
 /** Content mounted under a skeleton that waits for it: laid out, but taking no room and not seen. */
-const HIDDEN_CONTENT_STYLE = {left: 0, opacity: 0, position: 'absolute', right: 0, top: 0} as const
+const HIDDEN_CONTENT_STYLE = [{left: 0, position: 'absolute', right: 0, top: 0} as const, CONTENT_ARMED]
 
 type SlotOverlay = {element: ReactNode; id: number}
 
 type SkeletonSlotOverlayProps = {children: ReactNode; onFinish: () => void}
 
 /**
- * The skeleton's copy over the slot, fading out as a reveal's skeleton does. It lies on an opaque plate of the surface,
- * so it is a true crossfade: cards stay, and only the bones and the texts swap. A bare copy let the loaded text show
- * through its bars. Its bones get no highlight: the copy is leaving from its first frame.
+ * The skeleton's copy over the slot, fading out as a reveal's skeleton does while the content fades in after it: a
+ * fade through, on whatever the slot lies on. It has no plate: one of a guessed colour showed as dark boxes on a card,
+ * and none can match iOS's translucent sheet. Its bones get no highlight: the copy is leaving from its first frame.
  */
 const SkeletonSlotOverlay = ({children, onFinish}: SkeletonSlotOverlayProps) => {
   const opacity = useSharedValue(1)
-  const surface = usePlateSurface()
 
   useLayoutEffect(() => {
     opacity.value = withTiming(0, PLACEHOLDER_FADE_TIMING, isFinished => {
@@ -42,8 +44,47 @@ const SkeletonSlotOverlay = ({children, onFinish}: SkeletonSlotOverlayProps) => 
   const style = useAnimatedStyle(() => ({opacity: opacity.value}))
 
   return (
-    <Box absolute aria-hidden bg={surface} pointerEvents="none" style={style}>
+    <Box absolute aria-hidden pointerEvents="none" style={style}>
       <SkeletonLeavingContext.Provider value>{children}</SkeletonLeavingContext.Provider>
+    </Box>
+  )
+}
+
+type SlotContentProps = {children: ReactNode; isArriving: boolean; isShown: boolean}
+
+const slotContentStyle = (isShown: boolean, isArriving: boolean, wasHidden: boolean) => {
+  if (!isShown) {
+    return HIDDEN_CONTENT_STYLE
+  }
+
+  if (!isArriving) {
+    return wasHidden ? CONTENT_SHOWN : undefined
+  }
+
+  return wasHidden ? contentArriving(0) : contentEntering(0)
+}
+
+/**
+ * Shown under a copy of its skeleton, the content fades in after it, as `Skeleton.Content` does: by a CSS animation
+ * when it mounts with the copy (its own opacity 0, since the animation attaches a commit later), by a transition when
+ * it was mounted hidden under a skeleton that waits for it. Shown without a copy it just shows, as a plain view.
+ */
+const SlotContent = ({children, isArriving, isShown}: SlotContentProps) => {
+  const [wasHidden] = useState(!isShown)
+  const [isAnimated] = useState(!isShown || isArriving)
+
+  if (!isAnimated) {
+    return <Box>{children}</Box>
+  }
+
+  return (
+    <Box
+      animated
+      aria-hidden={!isShown}
+      pointerEvents={isShown ? 'auto' : 'none'}
+      style={slotContentStyle(isShown, isArriving, wasHidden)}
+    >
+      {children}
     </Box>
   )
 }
@@ -60,7 +101,7 @@ export const SkeletonSlot = ({children, id, isLoading, placeholder, testID, ...s
   const isShown = isControlled ? !isLoading : !scope || scope.isContentShown
   // While a skeleton waits for its content, the content mounts hidden under it.
   const isMounted = isShown || (!isControlled && !!scope?.isContentReady)
-  const [tracked, setTracked] = useState({id, isShown})
+  const [tracked, setTracked] = useState({id, isArriving: false, isShown})
   const [overlay, setOverlay] = useState<SlotOverlay | null>(null)
   // A row that mounts already loaded while its list reveals fades in with the rest.
   const [entering] = useState(() => (isControlled && isShown && scope?.isRevealing ? SLOT_ENTERING : undefined))
@@ -70,11 +111,13 @@ export const SkeletonSlot = ({children, id, isLoading, placeholder, testID, ...s
   const clearOverlay = useCallback(() => setOverlay(null), [])
 
   if (tracked.id !== id) {
-    setTracked({id, isShown})
+    setTracked({id, isArriving: false, isShown})
     setOverlay(null)
   } else if (tracked.isShown !== isShown) {
-    setTracked({id, isShown})
-    setOverlay(isShown && placeholder && !reduced ? {element: placeholder, id: nextOverlayId()} : null)
+    const hasCopy = isShown && !!placeholder && !reduced
+
+    setTracked({id, isArriving: hasCopy, isShown})
+    setOverlay(hasCopy ? {element: placeholder, id: nextOverlayId()} : null)
   }
 
   useLayoutEffect(() => {
@@ -92,13 +135,9 @@ export const SkeletonSlot = ({children, id, isLoading, placeholder, testID, ...s
     >
       {isShown ? null : <Box>{placeholder}</Box>}
       {isMounted ? (
-        <Box
-          aria-hidden={!isShown}
-          pointerEvents={isShown ? 'auto' : 'none'}
-          style={isShown ? undefined : HIDDEN_CONTENT_STYLE}
-        >
+        <SlotContent isArriving={tracked.isArriving} isShown={isShown}>
           {children}
-        </Box>
+        </SlotContent>
       ) : null}
       {overlay ? (
         <SkeletonSlotOverlay key={overlay.id} onFinish={clearOverlay}>
