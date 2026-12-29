@@ -79,7 +79,11 @@ type SkeletonShimmerProps = {
   isLeaving: boolean
 }
 
-/** The highlight over one bone: a strip of the bands that can cross it, in step with every other bone on screen. */
+/**
+ * The highlight over one bone: a strip of the bands that can cross it, in step with every other bone on screen. Its
+ * own opacity is 0, the fades holding it at full: Reanimated attaches the animations a commit after the mount, and on
+ * Android the frame in between drew the band at full strength at the bone's left end when a skeleton came back.
+ */
 const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
   const {width: windowWidth} = useWindowDimensions()
   const bandWidth = shimmerBandWidth(windowWidth)
@@ -100,6 +104,7 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
       animationDelay: delays,
       bottom: 0,
       left,
+      opacity: 0,
       position: 'absolute',
       top: 0,
       width: (bands - 1) * SHIMMER_PERIOD + bandWidth,
