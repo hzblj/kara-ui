@@ -81,8 +81,9 @@ type SkeletonShimmerProps = {
 
 /**
  * The highlight over one bone: a strip of the bands that can cross it, in step with every other bone on screen. Its
- * own opacity is 0, the fades holding it at full: Reanimated attaches the animations a commit after the mount, and on
- * Android the frame in between drew the band at full strength at the bone's left end when a skeleton came back.
+ * own opacity is where its fade starts, 0 while it fades in and 1 once it fades out: Android draws a view's own style
+ * for the commit before Reanimated attaches or swaps its animations, so a strip at full showed the band whole at the
+ * bone's left end when a skeleton came back, and one at 0 blinked out when the reveal started.
  */
 const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
   const {width: windowWidth} = useWindowDimensions()
@@ -98,19 +99,20 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
     return releaseShimmer
   }, [])
 
-  const stripStyle = useMemo<ViewStyle & CSSAnimationProperties>(
-    () => ({
-      ...(isLeaving && hasFadedIn(mountedAt) ? LEAVING_ANIMATION : ANIMATION),
+  const stripStyle = useMemo<ViewStyle & CSSAnimationProperties>(() => {
+    const isFadingOut = isLeaving && hasFadedIn(mountedAt)
+
+    return {
+      ...(isFadingOut ? LEAVING_ANIMATION : ANIMATION),
       animationDelay: delays,
       bottom: 0,
       left,
-      opacity: 0,
+      opacity: isFadingOut ? 1 : 0,
       position: 'absolute',
       top: 0,
       width: (bands - 1) * SHIMMER_PERIOD + bandWidth,
-    }),
-    [bandWidth, bands, delays, isLeaving, left, mountedAt]
-  )
+    }
+  }, [bandWidth, bands, delays, isLeaving, left, mountedAt])
 
   const bandStyles = useMemo(
     () => Array.from({length: bands}, (_, index) => bandStyle(index, bandWidth, highlight.opacity)),
