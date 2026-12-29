@@ -1,5 +1,14 @@
 # @hzblj/kara-router
 
+## 0.33.0
+
+### Patch Changes
+
+- Updated dependencies [[`294ca1a`](https://github.com/hzblj/kara-ui/commit/294ca1afbb4ac25829820bbdb2d511411c225ca0), [`c69bae8`](https://github.com/hzblj/kara-ui/commit/c69bae849b3abd682a35f7b7e3c81fe0f7886c49), [`6edf086`](https://github.com/hzblj/kara-ui/commit/6edf086e01e578cc1bf1a349e465374d310eb502), [`608eac7`](https://github.com/hzblj/kara-ui/commit/608eac73d513a48bdb7a155d10079718fd9b4ce6), [`46fc22f`](https://github.com/hzblj/kara-ui/commit/46fc22f555957edeae5d765657a651b17aea64a6), [`223d032`](https://github.com/hzblj/kara-ui/commit/223d032489364464f051e42416b030c248451338), [`75a7c55`](https://github.com/hzblj/kara-ui/commit/75a7c55135c953adcb764a60b0d8a584557c2965), [`0e91447`](https://github.com/hzblj/kara-ui/commit/0e91447dd9882956c5bba186a37e2668abe4a64c), [`3655670`](https://github.com/hzblj/kara-ui/commit/36556702c97cc8c9d7be8158655c1220cf7f68c5)]:
+  - @hzblj/kara-native@0.33.0
+  - @hzblj/kara-components@0.33.0
+  - @hzblj/kara-theme@0.33.0
+
 ## 0.32.2
 
 ### Patch Changes

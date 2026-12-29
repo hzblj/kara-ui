@@ -1,5 +1,19 @@
 # @hzblj/kara-sx
 
+## 0.33.0
+
+### Minor Changes
+
+- [#129](https://github.com/hzblj/kara-ui/pull/129) [`608eac7`](https://github.com/hzblj/kara-ui/commit/608eac73d513a48bdb7a155d10079718fd9b4ce6) Thanks [@hzblj](https://github.com/hzblj)! - `EmptyState` is now drawn by the platform: SwiftUI's `ContentUnavailableView` on iOS, and a Material column in its shape on Android. It keeps its props and adds a retry: `actionLabel` with `onAction` is an underlined link in the accent colour, `actionTestID` names it for UI tests, and `loading` swaps it for a spinner while the retry runs. It renders anywhere now: outside a `Screen` or `Island` it brings its own host sized to its content, and `fill` takes the space it is given and centres the content in it, on iOS below a native header from the first frame. It arrives natively, growing in with its lines rising after it one `stagger` apart, and only fades with motion reduced. Its icon takes the secondary colour, as the platform's own empty states do.
+
+  Native views can arrive the way `entering` brings in React Native ones. kara-native's new `appear` modifier (`/swift-ui` and `/jetpack-compose`) fades a SwiftUI or Compose view in from a scale and an offset, once per mount. `nativeEntering(preset, reduced)` and `useNativeEntering(preset)` turn a kara preset into its params from the motion tokens: `fadeUp` from `s12`, `scale` from 92 %, `fast` on `smoothOut` or a spring token.
+
+### Patch Changes
+
+- Updated dependencies [[`294ca1a`](https://github.com/hzblj/kara-ui/commit/294ca1afbb4ac25829820bbdb2d511411c225ca0), [`c69bae8`](https://github.com/hzblj/kara-ui/commit/c69bae849b3abd682a35f7b7e3c81fe0f7886c49), [`6edf086`](https://github.com/hzblj/kara-ui/commit/6edf086e01e578cc1bf1a349e465374d310eb502), [`608eac7`](https://github.com/hzblj/kara-ui/commit/608eac73d513a48bdb7a155d10079718fd9b4ce6), [`46fc22f`](https://github.com/hzblj/kara-ui/commit/46fc22f555957edeae5d765657a651b17aea64a6), [`223d032`](https://github.com/hzblj/kara-ui/commit/223d032489364464f051e42416b030c248451338), [`75a7c55`](https://github.com/hzblj/kara-ui/commit/75a7c55135c953adcb764a60b0d8a584557c2965), [`0e91447`](https://github.com/hzblj/kara-ui/commit/0e91447dd9882956c5bba186a37e2668abe4a64c), [`3655670`](https://github.com/hzblj/kara-ui/commit/36556702c97cc8c9d7be8158655c1220cf7f68c5)]:
+  - @hzblj/kara-native@0.33.0
+  - @hzblj/kara-theme@0.33.0
+
 ## 0.32.2
 
 ### Patch Changes
