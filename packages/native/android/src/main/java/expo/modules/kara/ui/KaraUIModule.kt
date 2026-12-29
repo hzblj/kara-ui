@@ -6,6 +6,7 @@ import expo.modules.kara.ui.fab.FloatingActionButtonMenuView
 import expo.modules.kara.ui.fab.ToggleFloatingActionButtonView
 import expo.modules.kara.ui.blur.BackdropBlurView
 import expo.modules.kara.ui.colorpicker.ColorWellView
+import expo.modules.kara.ui.contentunavailable.ContentUnavailableView
 import expo.modules.kara.ui.icon.DrawableIconView
 import expo.modules.kara.ui.images.NativeImageView
 import expo.modules.kara.ui.modifiers.ModifierRegistration
@@ -91,6 +92,10 @@ class KaraUIModule : Module() {
 
     View(ColorWellView::class) {
       Events("onValueChange")
+    }
+
+    View(ContentUnavailableView::class) {
+      Events("onAction")
     }
 
     View(NavigationItemSearchView::class) {

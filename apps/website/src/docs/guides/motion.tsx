@@ -59,6 +59,29 @@ const NATIVE_USAGE = `<Island>
   </HStack>
 </Island>`
 
+const NATIVE_ENTERING_USAGE = `import {duration, nativeEntering, Text, useNativeEntering, useReducedMotion, VStack} from '@hzblj/kara-ui'
+import {appear as composeAppear} from '@hzblj/kara-ui/jetpack-compose'
+import {appear} from '@hzblj/kara-ui/swift-ui'
+
+const Welcome = ({lines}: {lines: string[]}) => {
+  const block = useNativeEntering('scale')
+  const reduced = useReducedMotion()
+
+  return (
+    <VStack android={{modifiers: [composeAppear(block)]}} ios={{modifiers: [appear(block)]}}>
+      {lines.map((line, index) => {
+        const part = nativeEntering({delay: index * duration.stagger, preset: 'fadeUp'}, reduced)
+
+        return (
+          <Text android={{modifiers: [composeAppear(part)]}} ios={{modifiers: [appear(part)]}} key={line}>
+            {line}
+          </Text>
+        )
+      })}
+    </VStack>
+  )
+}`
+
 const STAGGER_USAGE = `<Stagger gap="s8">
   {lines.map(line => (
     <Box bg="surface.primary" borderRadius="medium" key={line.id} p="s16">
@@ -178,6 +201,15 @@ export const motion: Guide = {
         />
       </Section>
 
+      <Section id="native-entering" title="Arriving in a native tree">
+        <P>
+          {
+            '`entering` is Reanimated’s, so it reaches React Native views only. Inside a SwiftUI or Compose tree the platform runs the motion: kara-native’s `appear` modifier fades a view in from a scale and an offset, once per mount and never on an update. `nativeEntering(preset, reduced)` turns a preset into its params from the same tokens (`fadeUp` from `s12`, `scale` from 92 %, `fast` on `smoothOut` or a spring), a plain fade with motion reduced; `useNativeEntering` reads the setting for you. [`EmptyState`](/docs/components/empty-state) arrives this way.'
+          }
+        </P>
+        <CodeBlock code={NATIVE_ENTERING_USAGE} language="tsx" />
+      </Section>
+
       <Section id="stagger" title="One after another">
         <P>
           {
@@ -213,6 +245,7 @@ export const motion: Guide = {
             ],
             ['`layout`', 'moves into place on a spring', 'snaps'],
             ['`Stagger`', 'one after another', 'fades, one after another'],
+            ['`appear`, `EmptyState`', 'grows or rises in natively', 'fades'],
           ]}
         />
         <P>
@@ -234,6 +267,7 @@ export const motion: Guide = {
     {id: 'layout', label: 'Making room'},
     {id: 'springs', label: 'Springs'},
     {id: 'native', label: 'On native views'},
+    {id: 'native-entering', label: 'Arriving in a native tree'},
     {id: 'stagger', label: 'One after another'},
     {id: 'reanimated', label: 'With Reanimated of your own'},
     {id: 'reduce-motion', label: 'Reduce Motion'},

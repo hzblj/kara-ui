@@ -734,18 +734,46 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     code: `<EmptyState
+  actionLabel="Try again"
+  description="Check your connection and try again."
+  icon="warning"
+  loading={retrying}
+  onAction={retry}
+  title="Something went wrong"
+/>`,
+    examples: [
+      {
+        code: `<EmptyState
   action={<Button label="Clear filters" onPress={clear} variant="secondary" />}
   description="Try a different search, or clear the filters."
   icon="search"
   title="No results"
 />`,
+        title: 'With a button',
+      },
+      {
+        code: `<Box absolute>
+  <EmptyState fill icon="heart" title="No favourites yet" />
+</Box>`,
+        title: 'Filling a screen under a header',
+      },
+    ],
     exports: ['EmptyState'],
     group: 'content',
-    host: 'native',
+    host: 'self',
     id: 'empty-state',
     name: 'EmptyState',
-    renders: {android: 'Compose Column', ios: 'SwiftUI VStack'},
-    summary: 'What to show when there is nothing to show.',
+    notes: [
+      'iOS draws it as the system draws an empty state, with your icon, the theme’s type and colours.',
+      'Material 3 has no empty state, so Android lays the same pieces out in a centred column, the link as a `TextButton`.',
+      'It sizes itself to its content wherever it sits. Inside a `Screen` or `Island` it joins that host instead of bringing its own.',
+      '`actionLabel` with `onAction` is an underlined link in the accent colour. `loading` swaps it for a spinner while a retry runs.',
+      '`action` takes native views under the text, a `Button` say. They arrive with the link and give way to the spinner.',
+      '`fill` takes all the space it is given and centres the content in it. On iOS that is the middle of what a native header leaves, from the first frame.',
+      'It arrives natively: the whole state grows in from 92 %, then its title, description and action rise into place one `stagger` apart. With motion reduced it only fades.',
+    ],
+    renders: {android: 'Compose Column (kara)', ios: 'SwiftUI ContentUnavailableView'},
+    summary: 'What to show when there is nothing to show, drawn by the platform, with a retry link.',
     types: ['EmptyStateProps'],
   },
 

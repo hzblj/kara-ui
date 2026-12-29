@@ -1,6 +1,7 @@
 export * from './animated-text'
 export * from './backdrop-blur-view'
 export * from './color-well'
+export * from './content-unavailable'
 export * from './drawable-icon'
 export * from './fab-menu'
 export * from './modifiers'

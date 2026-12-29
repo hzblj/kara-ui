@@ -37,6 +37,7 @@ public class KaraUIModule: Module {
     }
 
     BlurView.definition()
+    ContentUnavailableView.definition()
     ContextMenuView.definition()
     ContextMenuPreviewView.definition()
     ContextMenuExclusionView.definition()

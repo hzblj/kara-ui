@@ -283,19 +283,53 @@ const GlassViewDemo = () => (
   </Section>
 )
 
+const RETRY_DELAY_MS = 1500
+
+/** A failed load whose link retries: the link gives way to a spinner for a moment. */
+const RetryingEmptyState = () => {
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!loading) {
+      return
+    }
+
+    const timer = setTimeout(() => setLoading(false), RETRY_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [loading])
+
+  return (
+    <EmptyState
+      actionLabel="Try again"
+      description="Check your connection and try again."
+      icon="warning"
+      loading={loading}
+      onAction={() => setLoading(true)}
+      title="Something went wrong"
+    />
+  )
+}
+
 const EmptyStateDemo = () => (
-  <Section>
-    <Island>
-      <VStack bg="surface.primary" borderRadius="large" wide>
-        <EmptyState
-          action={<Button label="Clear filters" variant="secondary" />}
-          description="Try a different search, or clear the filters you have applied."
-          icon="search"
-          title="No results"
-        />
-      </VStack>
-    </Island>
-  </Section>
+  <>
+    <Section>
+      <Box bg="surface.primary" borderRadius="large" wide>
+        <RetryingEmptyState />
+      </Box>
+    </Section>
+    <Section>
+      <Island>
+        <VStack bg="surface.primary" borderRadius="large" wide>
+          <EmptyState
+            action={<Button label="Clear filters" variant="secondary" />}
+            description="Try a different search, or clear the filters you have applied."
+            icon="search"
+            title="No results"
+          />
+        </VStack>
+      </Island>
+    </Section>
+  </>
 )
 
 export const CONTENT: CatalogEntry[] = [
@@ -380,11 +414,11 @@ export const CONTENT: CatalogEntry[] = [
     tags: KARA_MODULE,
   },
   {
-    code: '<EmptyState icon="search" title="No results" description="Try a different search." />',
+    code: '<EmptyState icon="warning" title="Something went wrong" actionLabel="Try again" onAction={retry} />',
     Demo: EmptyStateDemo,
     id: 'empty-state',
     name: 'EmptyState',
-    summary: 'What to show when there is nothing to show.',
+    summary: 'What to show when there is nothing to show, drawn by the platform.',
     tags: NATIVE,
   },
 ]

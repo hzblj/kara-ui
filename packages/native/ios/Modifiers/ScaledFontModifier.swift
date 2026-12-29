@@ -100,8 +100,8 @@ internal struct ScaledFontModifier: ViewModifier, Record {
   }
 }
 
-/** Kept apart from the `Record` so the environment read lives in a plain modifier. */
-private struct ScaledFont: ViewModifier {
+/** Kept apart from the `Record` so the environment read lives in a plain modifier. kara's views use it too. */
+internal struct ScaledFont: ViewModifier {
   let family: String?
   let size: CGFloat
   let weight: Font.Weight
