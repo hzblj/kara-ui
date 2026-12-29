@@ -198,8 +198,7 @@ export const loading: Guide = {
         <List
           items={[
             'A section the data leaves empty collapses.',
-            'The fading skeleton lies on the page’s colour, or the sheet’s inside a `Sheet`, so loaded text never shows through its bars.',
-            'Slots on a card? Set `Skeleton.Scope surface` to the card’s colour.',
+            'The skeleton fades out before the content fades in, so loaded text never shows through its bars, on a page, a card or a sheet alike.',
           ]}
         />
       </Section>

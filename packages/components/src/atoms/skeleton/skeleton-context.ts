@@ -1,5 +1,5 @@
 import {curve, timing} from '@hzblj/kara-sx'
-import {type ColorToken, duration} from '@hzblj/kara-theme'
+import {duration} from '@hzblj/kara-theme'
 import {createContext, useContext, useState} from 'react'
 import {
   type CSSAnimationProperties,
@@ -14,7 +14,6 @@ import {
   withTiming,
 } from 'react-native-reanimated'
 
-import {useSheetSurface} from '../../hooks/sheet-surface'
 import type {SkeletonRevealState} from './skeleton.types'
 
 /** The whole hand-over from skeleton to content, as transitions.dev's reveal: `slow`, one thing swapped for another. */
@@ -199,17 +198,12 @@ const internalsOf = (reveal: SkeletonRevealState): RevealInternals =>
     isRevealing: false,
   }
 
-export type SkeletonScopeState = RevealInternals &
-  Pick<SkeletonRevealState, 'isContentShown' | 'isPlaceholderShown'> & {
-    /** What a fading copy lies on, when the scope names one. */
-    surface: ColorToken | undefined
-  }
+export type SkeletonScopeState = RevealInternals & Pick<SkeletonRevealState, 'isContentShown' | 'isPlaceholderShown'>
 
-export const scopeStateOf = (reveal: SkeletonRevealState, surface: ColorToken | undefined): SkeletonScopeState => ({
+export const scopeStateOf = (reveal: SkeletonRevealState): SkeletonScopeState => ({
   ...internalsOf(reveal),
   isContentShown: reveal.isContentShown,
   isPlaceholderShown: reveal.isPlaceholderShown,
-  surface,
 })
 
 export const SkeletonScopeContext = createContext<SkeletonScopeState | null>(null)
@@ -260,22 +254,6 @@ export const SkeletonLeavingContext = createContext(false)
 
 /** Whether a `Skeleton.Pause` above holds the bones still. */
 export const SkeletonPauseContext = createContext(false)
-
-/**
- * What a fading copy of the skeleton lies on, so it is a true crossfade and loaded text never shows through its bars:
- * the scope's `surface`, else the sheet's colour, else the page's. `undefined` over iOS's translucent sheet background,
- * which no opaque colour can stand in for.
- */
-export const usePlateSurface = (): ColorToken | undefined => {
-  const scope = useSkeletonScope()
-  const sheet = useSheetSurface()
-
-  if (scope?.surface) {
-    return scope.surface
-  }
-
-  return sheet ? sheet.bg : 'surface.base'
-}
 
 let overlayCount = 0
 

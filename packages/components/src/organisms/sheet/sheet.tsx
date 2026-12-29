@@ -3,7 +3,6 @@ import {type DetentChangeEvent, type GrabberOptions, TrueSheet} from '@lodev09/r
 import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef} from 'react'
 import {Platform, StyleSheet, View} from 'react-native'
 
-import {SheetSurfaceProvider} from '../../hooks/sheet-surface'
 import type {SheetComponent, SheetDetent, SheetProps} from './sheet.types'
 import {SheetHeader} from './sheet-header'
 import {SheetScrollContext, SheetScrollView} from './sheet-scroll'
@@ -58,7 +57,6 @@ const SheetRoot = ({
     return {adaptive: false, color}
   }, [inverted, theme])
   const isSystemBackground = systemBackground && Platform.OS === 'ios'
-  const surface = useMemo(() => ({bg: isSystemBackground ? undefined : bg}), [bg, isSystemBackground])
   const sheetRef = useRef<TrueSheet>(null)
   const presented = useRef(false)
   /** A dismissal we asked for: `onDismiss` reports the user's, never ours. */
@@ -145,12 +143,10 @@ const SheetRoot = ({
         scrollableOptions={sheetHeader.scrollableOptions}
         testID={testID}
       >
-        <SheetSurfaceProvider value={surface}>
-          <SheetScrollContext.Provider value={sheetHeader.scrollContext}>
-            {sheetHeader.staticLargeTitle}
-            {content}
-          </SheetScrollContext.Provider>
-        </SheetSurfaceProvider>
+        <SheetScrollContext.Provider value={sheetHeader.scrollContext}>
+          {sheetHeader.staticLargeTitle}
+          {content}
+        </SheetScrollContext.Provider>
       </TrueSheet>
     </View>
   )

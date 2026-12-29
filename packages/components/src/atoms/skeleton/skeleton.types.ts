@@ -85,9 +85,8 @@ export type SkeletonScopeProps = {
   /** The reveal from `useSkeletonReveal`. */
   reveal: SkeletonRevealState
   /**
-   * What a fading copy of the skeleton lies on, so loaded text never shows through its bars: the sheet's colour inside
-   * a `Sheet`, `surface.base` elsewhere. Set it when the slots sit on another surface, such as a card. A sheet with the
-   * iOS system background has no colour to match, so its copies lie on nothing unless you set one.
+   * @deprecated Ignored. A `Skeleton.Slot` skeleton fades out before its content fades in, so it reads on any surface
+   * (a page, a card, a sheet) without a colour to match.
    */
   surface?: ColorToken
 }
@@ -125,8 +124,9 @@ export type SkeletonContentProps = ResponsiveViewSx & {
 
 /**
  * A section that morphs from its skeleton into its content: the slot resizes from the skeleton's height to the
- * content's, its siblings move with it, and the skeleton fades out on top. It collapses when the content is empty.
- * Inside `Skeleton.Scope` it follows the reveal; with `isLoading` it follows that instead, for a list row.
+ * content's, its siblings move with it, and the skeleton fades out on top while the content fades in after it. It
+ * collapses when the content is empty. Inside `Skeleton.Scope` it follows the reveal; with `isLoading` it follows that
+ * instead, for a list row.
  */
 export type SkeletonSlotProps = ResponsiveViewSx & {
   /** The content. */

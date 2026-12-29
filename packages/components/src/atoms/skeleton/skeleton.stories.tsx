@@ -299,7 +299,8 @@ export const SlotMorph: Story = {
   parameters: {
     notes:
       '`Skeleton.Slot` per section: each slot resizes from its skeleton to its content and the rest slide with it. The ' +
-      'note section has no data by default, so it collapses; reload with a note to see it grow instead.',
+      'skeleton fades out before the content fades in, so the card needs no colour to match. The note section has no ' +
+      'data by default, so it collapses; reload with a note to see it grow instead.',
   },
   render: () => <SlotDemo />,
 }
