@@ -12,8 +12,9 @@ type FocusChangeEvent = NativeSyntheticEvent<{isFocused: boolean; hasText: boole
 
 type NativeSearchFieldProps = Omit<
   SearchFieldProps,
-  'onFocusChange' | 'onQueryChange' | 'onSubmit' | 'testID' | 'voice'
+  'fieldCollapsed' | 'onFocusChange' | 'onQueryChange' | 'onSubmit' | 'testID' | 'voice'
 > & {
+  fieldCollapsed: boolean
   fieldTestID?: string
   microphoneIconName?: string
   microphoneLabel?: string
@@ -34,11 +35,13 @@ const NativeSearchField = requireKaraView<NativeSearchFieldProps>('SearchFieldVi
 /**
  * Material 3's search input field with autocorrect off and a cancel button that expands next to it while it is in use.
  * With `title`, a whole search header whose title collapses while the field is active, in the bar row (`appBarSize`
- * `small`) or under it (`large`). A Compose view: it renders inside a host.
+ * `small`) or under it (`large`); `fieldCollapsed` tucks the field under the title instead. A Compose view: it renders
+ * inside a host.
  */
 export const SearchField = ({
   appBarSize = 'large',
   clearIconName = GLYPHS.close.android,
+  fieldCollapsed = false,
   onFocusChange,
   onQueryChange,
   onSubmit,
@@ -68,6 +71,7 @@ export const SearchField = ({
       {...props}
       appBarSize={appBarSize}
       clearIconName={clearIconName}
+      fieldCollapsed={fieldCollapsed}
       fieldTestID={testID}
       microphoneIconName={voice?.microphoneIconName ?? GLYPHS.microphone.android}
       microphoneLabel={voice?.microphoneLabel}

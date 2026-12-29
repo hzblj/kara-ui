@@ -140,7 +140,8 @@ class KaraUIModule : Module() {
     View(RippleConfigurationView::class)
 
     View(SearchFieldView::class) {
-      Events("onQueryChange", "onSearchFocusChange", "onSearchSubmit")
+      // Every `EventDispatcher` of the view must be listed: Expo drops an event missing here with only a log warning.
+      Events("onQueryChange", "onSearchFocusChange", "onSearchSubmit", "onVoiceAction")
 
       AsyncFunction("clearQuery") { view: SearchFieldView ->
         view.clearQuery()

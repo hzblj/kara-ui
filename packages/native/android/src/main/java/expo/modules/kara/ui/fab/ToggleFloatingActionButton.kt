@@ -13,7 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
@@ -72,11 +72,9 @@ class ToggleFloatingActionButtonView(context: Context, appContext: AppContext) :
       onCheckedChange = handleCheckedChange,
       containerColor = containerColorProvider
     ) {
-      Box(
-        modifier = Modifier.graphicsLayer {
-          rotationZ = checkedProgress * 45f
-        }
-      ) {
+      // The rotation is read in composition, never inside a `graphicsLayer { }` block: the layer kept its last value
+      // after react-native-screens detached the screen, so the icon froze half turned.
+      Box(modifier = Modifier.rotate(checkedProgress * 45f)) {
         iconContent()
       }
     }

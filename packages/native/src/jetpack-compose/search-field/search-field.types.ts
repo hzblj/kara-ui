@@ -12,11 +12,14 @@ export type SearchFieldVoiceAndroid = Omit<SearchVoice, 'clearLabel' | 'color'> 
 }
 
 export type SearchFieldRef = {
-  /** Ends editing and hides the keyboard. Rejects once the view is detached. */
+  /** Ends editing and hides the keyboard. Cancels a `focusField` still waiting. Rejects once the view is detached. */
   blurField: () => Promise<void>
   /** Empties the field. Rejects once the view is detached. */
   clearQuery: () => Promise<void>
-  /** Focuses the field. Rejects once the view is detached. */
+  /**
+   * Focuses the field and shows the keyboard. A field collapsed by `fieldCollapsed` comes back first and takes the focus
+   * once it is there. Rejects once the view is detached.
+   */
   focusField: () => Promise<void>
   /** Replaces the text and puts the cursor at its end. Rejects once the view is detached. */
   setQuery: (text: string) => Promise<void>
@@ -45,8 +48,19 @@ export type SearchFieldProps = {
   clearIconName?: string
   /** The clear button's content description. */
   clearLabel: string
-  /** The field's pill. */
+  /**
+   * In sp. With `appBarSize` `small` and `fieldCollapsed`, the size the title shrinks to while it moves to the centre of
+   * the bar row, like a centre-aligned top app bar. Without it the title stays as it is.
+   */
+  collapsedTitleFontSize?: number
+  /** The field's pill. A new colour eases in rather than switching. */
   containerColor: ColorValue
+  /**
+   * With `title`, slides the field up under the title and brings it back while the field is focused, holds text or a
+   * `focusField` is on its way. Keep it set during a search, so Cancel swaps the field back for the title in one
+   * animation. `false` by default.
+   */
+  fieldCollapsed?: boolean
   /** The face of the field's text, its placeholder and the cancel button. The platform's by default. */
   fontFamily?: string
   /** In sp. */
@@ -76,6 +90,8 @@ export type SearchFieldProps = {
    * icon.
    */
   searchIconName?: string
+  /** The tonal stop button's fill while listening; its glyph then takes `iconColor`. Material's own by default. */
+  stopContainerColor?: ColorValue
   /** Becomes the input field's test tag. */
   testID?: string
   /** The field's text, its cursor and the cancel button's label. */

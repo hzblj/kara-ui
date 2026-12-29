@@ -34,7 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -164,7 +164,9 @@ class TopAppBarView(context: Context, appContext: AppContext) :
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-      val barModifier = Modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.inert(barHidden)
+      // Read here and passed by value, never inside a `graphicsLayer { }` block: the layer kept its last value after
+      // react-native-screens detached the screen, so a bar left mid-fade stayed faded once it was back.
+      val barModifier = Modifier.fillMaxWidth().alpha(barAlpha).inert(barHidden)
       if (titleAlignment == "leading") {
         TopAppBar(
           title = titleContent,
