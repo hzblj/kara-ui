@@ -27,13 +27,13 @@ const BAND = require('./skeleton-band.png')
  * frame, and only `translateX` changes, so no frame goes through layout. The fade in is the highlight arriving over a
  * bone that is already on screen.
  */
-const ANIMATION: CSSAnimationProperties = {
+const ANIMATION = {
   animationDuration: [SHIMMER_DURATION, SHIMMER_FADE_IN_DURATION],
   animationFillMode: ['none', 'both'],
   animationIterationCount: ['infinite', 1],
   animationName: [SHIMMER_KEYFRAMES, SHIMMER_FADE_IN_KEYFRAMES],
   animationTimingFunction: ['linear', cubicBezier(...easing.out)],
-}
+} satisfies CSSAnimationProperties
 
 const BAND_TRANSFORM = [{skewX: SHIMMER_SKEW}]
 
