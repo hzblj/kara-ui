@@ -47,7 +47,11 @@ export type SegmentedControlProps = {
    * keeps its height. iOS only, UIKit's own `s2` when unset; Material's segments have no pill to inset.
    */
   p?: SpaceSize
-  /** The selected segment. Controlled: pass back what `onChange` reports. */
+  /**
+   * The selected segment. Controlled: pass back what `onChange` reports, in the same render. On iOS the pill moves at
+   * once however busy the app is; set inside `startTransition`, the index arrives a render late and the pill goes back
+   * for a moment.
+   */
   selectedIndex: number
   /**
    * Space above and below the segments' content, a spacing token: a taller control, for bigger icons or an easier

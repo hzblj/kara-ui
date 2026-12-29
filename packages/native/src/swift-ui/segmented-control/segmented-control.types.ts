@@ -26,12 +26,18 @@ export type SegmentedControlProps = {
   inactiveTextColor: ColorValue
   /** Extra space between the label's letters, in points. The face's own when unset. */
   letterSpacing?: number
-  /** The tapped segment's `value`. The pill moves at once and goes back unless `selectedValue` follows. */
+  /**
+   * The tapped segment's `value`. The pill is already there, however busy JavaScript is, and goes back only if
+   * `selectedValue` does not follow in the same render.
+   */
   onValueChange: (value: string) => void
   options: SegmentedControlOption[]
   /** The selected pill's corner radius, in points (best effort; see the view). The system pill when unset. */
   pillCornerRadius?: number
-  /** Controlled: the `value` of the selected option. */
+  /**
+   * Controlled: the `value` of the selected option. Follow `onValueChange` in the same render: a value set inside
+   * `startTransition` arrives a render late, and the pill goes back for a moment.
+   */
   selectedValue: string
   /** The width comes from layout; the height is the control's own. */
   style?: StyleProp<ViewStyle>

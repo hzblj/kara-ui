@@ -8,8 +8,8 @@ extension SegmentedControlView {
       Prop("options") { (view: SegmentedControlView, options: [SegmentedControlRecord]) in
         view.setOptions(options)
       }
-      Prop("selectedValue") { (view: SegmentedControlView, value: String) in
-        view.setSelectedValue(value)
+      Prop("selection") { (view: SegmentedControlView, selection: SegmentedSelection?) in
+        view.setSelection(selection)
       }
       Prop("disabled") { (view: SegmentedControlView, disabled: Bool?) in
         view.setDisabled(disabled ?? false)

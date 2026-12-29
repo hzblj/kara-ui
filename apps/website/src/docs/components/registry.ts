@@ -369,6 +369,7 @@ export const COMPONENTS: ComponentDoc[] = [
       'The selected segment is in the accent on both platforms: on iOS through kara’s own `UISegmentedControl`, since neither the system control nor SwiftUI’s segmented picker lets the labels be coloured.',
       'It needs no `Screen` or `Island`: iOS is a plain view, Android brings its own host. It takes the width it is given; the height is the platform’s.',
       '`onChange` fires for a new segment only. Android plays `selection`; iOS plays the control’s own feedback.',
+      'Pass back what `onChange` reports in the same render. On iOS the pill moves at once, however busy the app is, and goes back only if `selectedIndex` stays; set inside `startTransition`, the index arrives a render late and the pill goes back for a moment.',
     ],
     renders: {android: 'Material segmented buttons', ios: 'UISegmentedControl (kara)'},
     summary: 'Switches between a few views of the same thing.',

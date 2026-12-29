@@ -17,7 +17,8 @@ const MATCH_HEIGHT_ONLY = {horizontal: false, vertical: true}
  * (see `useInsideHost`), the host's width and its own height. UIKit plays the control's own feedback. A segment shows a
  * title or an image, never both, so an icon segment is drawn natively as one image of the icon and the label, in the
  * label's colour; an image segment is the image alone, loaded and drawn by kara-native at `iconSize`. With `bg` the
- * track is kara-native's own view under a clear control, inset by `p`, so the pill stays the system's.
+ * track is kara-native's own view under a clear control, inset by `p`, so the pill stays the system's. A tap moves the
+ * pill natively whatever the JavaScript thread is doing; `selectedIndex` only moves it back if the parent kept its own.
  */
 export const SegmentedControl: SegmentedControlComponent = ({
   bg,
