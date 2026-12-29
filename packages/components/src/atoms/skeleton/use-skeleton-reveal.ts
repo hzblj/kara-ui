@@ -1,16 +1,11 @@
-import {duration} from '@hzblj/kara-theme'
+import {useReducedMotion} from '@hzblj/kara-theme'
 import {useCallback, useEffect, useLayoutEffect, useMemo, useState} from 'react'
-import {cancelAnimation, useSharedValue, withTiming} from 'react-native-reanimated'
-import {scheduleOnRN} from 'react-native-worklets'
 
 import type {SkeletonRevealOptions, SkeletonRevealState} from './skeleton.types'
-import {MAX_CASCADE_STEPS, REVEAL_TIMING, revealInternals} from './skeleton-context'
+import {REVEAL_DURATION, REVEAL_WINDOW, revealInternals} from './skeleton-context'
 
 /** How long a skeleton waits for `markContentReady` before it reveals the content anyway. */
 const PREPARE_TIMEOUT = 600
-
-/** How long what mounts after the reveal started still fades in: the crossfade and the longest cascade. */
-const REVEAL_WINDOW = duration.fast + MAX_CASCADE_STEPS * duration.stagger
 
 /**
  * `placeholder` while loading; `preparing` once loaded, with `waitsForContent`, while the content mounts hidden under
@@ -20,41 +15,41 @@ type RevealPhase = 'content' | 'leaving' | 'placeholder' | 'preparing'
 
 /**
  * Times the switch from a skeleton to the content it stands for. The skeleton shows at once, with no fade, on mount and
- * whenever loading starts again; once loaded, the content mounts and fades in while the skeleton fades out over it,
- * however fast the data came. Pass the initial load (`isInitialLoading`, or keep the previous data), never a background
- * refetch, or every refetch turns the screen back into its skeleton.
+ * whenever loading starts again; once loaded, the content mounts and the two fade through each other, however fast the
+ * data came. With motion reduced the content replaces the skeleton at once. Pass the initial load (`isInitialLoading`,
+ * or keep the previous data), never a background refetch, or every refetch turns the screen back into its skeleton.
  */
 export const useSkeletonReveal = (
   isLoading: boolean,
   {waitsForContent = false}: SkeletonRevealOptions = {}
 ): SkeletonRevealState => {
+  const reduced = useReducedMotion()
   const [phase, setPhase] = useState<RevealPhase>(isLoading ? 'placeholder' : 'content')
   const [isRevealing, setIsRevealing] = useState(false)
   const [isContentMarkedReady, setIsContentMarkedReady] = useState(false)
-  const placeholderOpacity = useSharedValue(isLoading ? 1 : 0)
-
-  const finishLeaving = useCallback(() => {
-    setPhase(current => (current === 'leaving' ? 'content' : current))
-  }, [])
 
   const reveal = useCallback(() => {
+    if (reduced) {
+      setPhase('content')
+      return
+    }
+
     setPhase('leaving')
     setIsRevealing(true)
-  }, [])
+  }, [reduced])
 
   const markContentReady = useCallback(() => setIsContentMarkedReady(true), [])
 
-  useLayoutEffect(() => {
+  // The skeleton stays, transparent, until the reveal has played out, so iOS's blur over it ends with the content.
+  useEffect(() => {
     if (phase !== 'leaving') {
       return
     }
 
-    placeholderOpacity.value = withTiming(0, REVEAL_TIMING, isFinished => {
-      if (isFinished) {
-        scheduleOnRN(finishLeaving)
-      }
-    })
-  }, [finishLeaving, phase, placeholderOpacity])
+    const timer = setTimeout(() => setPhase(current => (current === 'leaving' ? 'content' : current)), REVEAL_DURATION)
+
+    return () => clearTimeout(timer)
+  }, [phase])
 
   // Loading again: the skeleton comes back at once, over whatever was there.
   useLayoutEffect(() => {
@@ -64,10 +59,8 @@ export const useSkeletonReveal = (
 
     setIsRevealing(false)
     setIsContentMarkedReady(false)
-    cancelAnimation(placeholderOpacity)
-    placeholderOpacity.value = 1
     setPhase('placeholder')
-  }, [isLoading, phase, placeholderOpacity])
+  }, [isLoading, phase])
 
   useEffect(() => {
     if (isLoading || phase !== 'placeholder') {
@@ -124,7 +117,6 @@ export const useSkeletonReveal = (
       isLeaving,
       isPreparing,
       isRevealing: isRevealing && !isReloading,
-      placeholderOpacity,
     })
 
     return state
@@ -137,6 +129,5 @@ export const useSkeletonReveal = (
     isReloading,
     isRevealing,
     markContentReady,
-    placeholderOpacity,
   ])
 }

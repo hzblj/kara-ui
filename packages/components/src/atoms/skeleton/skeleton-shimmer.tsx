@@ -1,7 +1,6 @@
-import {easing} from '@hzblj/kara-theme'
 import {memo, useLayoutEffect, useMemo, useState} from 'react'
 import {Image, type ImageStyle, useWindowDimensions, type ViewStyle} from 'react-native'
-import Animated, {type CSSAnimationProperties, cubicBezier} from 'react-native-reanimated'
+import Animated, {type CSSAnimationProperties} from 'react-native-reanimated'
 
 import {
   releaseShimmer,
@@ -9,6 +8,8 @@ import {
   SHIMMER_DURATION,
   SHIMMER_FADE_IN_DURATION,
   SHIMMER_FADE_IN_KEYFRAMES,
+  SHIMMER_FADE_OUT_DURATION,
+  SHIMMER_FADE_OUT_KEYFRAMES,
   SHIMMER_KEYFRAMES,
   SHIMMER_PERIOD,
   SHIMMER_SKEW,
@@ -27,13 +28,26 @@ const BAND = require('./skeleton-band.png')
  * frame, and only `translateX` changes, so no frame goes through layout. The fade in is the highlight arriving over a
  * bone that is already on screen.
  */
-const ANIMATION = {
-  animationDuration: [SHIMMER_DURATION, SHIMMER_FADE_IN_DURATION],
-  animationFillMode: ['none', 'both'],
-  animationIterationCount: ['infinite', 1],
-  animationName: [SHIMMER_KEYFRAMES, SHIMMER_FADE_IN_KEYFRAMES],
-  animationTimingFunction: ['linear', cubicBezier(...easing.out)],
-} satisfies CSSAnimationProperties
+/** The `out` token's curve as CSS names it (0, 0, 0.58, 1): React Native's style types take a timing function as a string. */
+const FADE_CURVE = 'ease-out'
+
+/**
+ * The sweep and, beside it, the fade in, or once the skeleton leaves the fade out in its place: Reanimated matches a
+ * strip's animations by name, so the band goes on moving while it fades, where a paused one froze as a stripe over the
+ * leaving skeleton.
+ */
+const animationOf = (isLeaving: boolean) =>
+  ({
+    animationDuration: [SHIMMER_DURATION, isLeaving ? SHIMMER_FADE_OUT_DURATION : SHIMMER_FADE_IN_DURATION],
+    animationFillMode: ['none', isLeaving ? 'forwards' : 'both'],
+    animationIterationCount: ['infinite', 1],
+    animationName: [SHIMMER_KEYFRAMES, isLeaving ? SHIMMER_FADE_OUT_KEYFRAMES : SHIMMER_FADE_IN_KEYFRAMES],
+    animationTimingFunction: ['linear', FADE_CURVE],
+  }) satisfies CSSAnimationProperties
+
+const ANIMATION = animationOf(false)
+
+const LEAVING_ANIMATION = animationOf(true)
 
 const BAND_TRANSFORM = [{skewX: SHIMMER_SKEW}]
 
@@ -55,10 +69,12 @@ const bandStyle = (index: number, bandWidth: number, opacity: number): ImageStyl
 type SkeletonShimmerProps = {
   frame: ShimmerFrame
   highlight: ShimmerHighlight
+  /** The skeleton is fading out: the band fades away. */
+  isLeaving: boolean
 }
 
 /** The highlight over one bone: a strip of the bands that can cross it, in step with every other bone on screen. */
-export const SkeletonShimmer = memo(({frame, highlight}: SkeletonShimmerProps) => {
+const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
   const {width: windowWidth} = useWindowDimensions()
   const bandWidth = shimmerBandWidth(windowWidth)
   // Read once, when the strip mounts: a remount takes the stream's phase again.
@@ -73,7 +89,7 @@ export const SkeletonShimmer = memo(({frame, highlight}: SkeletonShimmerProps) =
 
   const stripStyle = useMemo<ViewStyle & CSSAnimationProperties>(
     () => ({
-      ...ANIMATION,
+      ...(isLeaving ? LEAVING_ANIMATION : ANIMATION),
       animationDelay: delays,
       bottom: 0,
       left,
@@ -81,7 +97,7 @@ export const SkeletonShimmer = memo(({frame, highlight}: SkeletonShimmerProps) =
       top: 0,
       width: (bands - 1) * SHIMMER_PERIOD + bandWidth,
     }),
-    [bandWidth, bands, delays, left]
+    [bandWidth, bands, delays, isLeaving, left]
   )
 
   const bandStyles = useMemo(
@@ -103,6 +119,16 @@ export const SkeletonShimmer = memo(({frame, highlight}: SkeletonShimmerProps) =
       ))}
     </Animated.View>
   )
+}
+
+/**
+ * A strip that would mount on a skeleton already leaving (a fading copy, a bone measured late) stays out: it would
+ * only flash in to fade away.
+ */
+export const SkeletonShimmer = memo((props: SkeletonShimmerProps) => {
+  const [isBornLeaving] = useState(props.isLeaving)
+
+  return isBornLeaving ? null : <ShimmerStrip {...props} />
 })
 
 SkeletonShimmer.displayName = 'SkeletonShimmer'

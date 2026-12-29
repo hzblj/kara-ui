@@ -82,8 +82,8 @@ const meta = {
     notes:
       'One highlight sweeps across every bone on screen in a single slanted stream. Leave `w` unset and a bone fills ' +
       'the row. `Skeleton.Text` lines are exactly as tall as the text they stand for. The hand-over stories reload on ' +
-      'a tap: the skeleton shows at once, and the content always crossfades in. With Reduce Motion on, the bones hold ' +
-      'still and the hand-over only fades.',
+      'a tap: the skeleton shows at once, and the content always fades in through a soft blur. With Reduce Motion on, ' +
+      'the bones hold still and the content replaces the skeleton at once.',
   },
   title: 'Atoms/Skeleton',
 } satisfies Meta<typeof Skeleton>

@@ -1120,7 +1120,7 @@ const OrderSkeleton = () => (
       '`tone`: `default` on a page or a card, `strong` where a bone has to read on a grey surface, `inverse` on `surface.high.contrast`.',
       'The skeleton shows at once and the content always crossfades in, however fast it came. Pass the first load, never a background refetch.',
       'Which hand-over fits which screen: see [Loading states](/docs/loading).',
-      'With Reduce Motion on, the bones hold still and the hand-over only fades. `Skeleton.Pause` holds them still on a screen that is not focused or in an end-to-end run.',
+      'With Reduce Motion on, the bones hold still and the content replaces the skeleton at once. `Skeleton.Pause` holds them still on a screen that is not focused or in an end-to-end run.',
     ],
     renders: {android: 'Reanimated view', ios: 'Reanimated view'},
     summary: 'Shimmering placeholders shaped like the content, and the hand-over to it.',

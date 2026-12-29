@@ -38,6 +38,14 @@ export const SHIMMER_FADE_IN_KEYFRAMES = css.keyframes({
   to: {opacity: 1},
 })
 
+/** The highlight leaves first when the reveal starts, `quick`, so nothing sweeps on over a skeleton on its way out. */
+export const SHIMMER_FADE_OUT_DURATION = duration.quick
+
+export const SHIMMER_FADE_OUT_KEYFRAMES = css.keyframes({
+  from: {opacity: 1},
+  to: {opacity: 0},
+})
+
 /** A bone's frame in the window, from `measureInWindow`. */
 export type ShimmerFrame = {
   height: number

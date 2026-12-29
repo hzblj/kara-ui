@@ -1,33 +1,138 @@
-import {type MotionPresetConfig, timing} from '@hzblj/kara-sx'
+import {curve, timing} from '@hzblj/kara-sx'
 import {type ColorToken, duration} from '@hzblj/kara-theme'
 import {createContext, useContext, useState} from 'react'
 import {
+  type CSSAnimationProperties,
+  type CSSTransitionProperties,
+  css,
+  type EntryExitAnimationFunction,
   type LayoutAnimationFunction,
+  ReduceMotion,
   type SharedValue,
   type WithTimingConfig,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated'
 
 import {useSheetSurface} from '../../hooks/sheet-surface'
 import type {SkeletonRevealState} from './skeleton.types'
 
-/** Every hand-over from skeleton to content: one thing swapped for another in place. */
-export const REVEAL_TIMING: WithTimingConfig = timing('fast', 'inOut')
+/** The whole hand-over from skeleton to content, as transitions.dev's reveal: `slow`, one thing swapped for another. */
+export const REVEAL_DURATION = duration.slow
 
-/** Content that matches its skeleton fades in over it, in step with the skeleton fading out. */
-export const CROSSFADE: MotionPresetConfig = {duration: 'fast', easing: 'inOut', preset: 'fade'}
+/**
+ * The skeleton fades out over the first 60 % of the reveal and the content fades in over the last 75 %, both `inOut`:
+ * a fade through. Crossfaded over the same time, both sat near half for most of it, and loaded text lay over bars
+ * that were still plain to see.
+ */
+export const PLACEHOLDER_FADE_DURATION = Math.round(REVEAL_DURATION * 0.6)
+
+export const CONTENT_FADE_DELAY = Math.round(REVEAL_DURATION * 0.25)
+
+export const CONTENT_FADE_DURATION = REVEAL_DURATION - CONTENT_FADE_DELAY
+
+/** How far each layer blurs on its way, as a standard deviation: transitions.dev's 2 px. */
+export const REVEAL_BLUR = 2
+
+/** iOS blurs both layers with one view at the middle of the reveal, where each of them is about halfway blurred. */
+export const REVEAL_BLUR_IOS = 1.5
 
 /** How many blocks of a `cascade` take a turn of their own; the rest arrive with the last. */
 export const MAX_CASCADE_STEPS = 8
 
-const CASCADE: MotionPresetConfig[] = Array.from({length: MAX_CASCADE_STEPS + 1}, (_, step) => ({
-  ...CROSSFADE,
-  delay: step * duration.stagger,
-}))
+/** A block's turn in a `cascade`, from its `index`: one `stagger` step later per block in screen order, up to the cap. */
+export const cascadeStep = (index: number) => Math.min(Math.max(Math.round(index), 0), MAX_CASCADE_STEPS)
 
-/** The crossfade, one `stagger` step later per block in screen order. */
-export const cascade = (index: number): MotionPresetConfig =>
-  CASCADE[Math.min(Math.max(Math.round(index), 0), MAX_CASCADE_STEPS)] ?? CROSSFADE
+/** How long what mounts after the reveal started still fades in: the reveal and the longest cascade. */
+export const REVEAL_WINDOW = REVEAL_DURATION + MAX_CASCADE_STEPS * duration.stagger
+
+/**
+ * The `inOut` token's curve as CSS names it: React Native's own style types take a CSS timing function only as a
+ * string, and Reanimated reads `ease-in-out` as the same bézier (0.42, 0, 0.58, 1).
+ */
+const IN_OUT = 'ease-in-out'
+
+/** A CSS time, a string as React Native's style types want it and Reanimated reads it. */
+const ms = (value: number) => `${value}ms` as const
+
+/**
+ * The same two fades as Reanimated timings, for the pieces that mount already fading (a copy of the skeleton laid over
+ * a row) and so cannot wait for a transition. `ReduceMotion.Never`: they do not mount with motion reduced.
+ */
+export const PLACEHOLDER_FADE_TIMING: WithTimingConfig = {
+  duration: PLACEHOLDER_FADE_DURATION,
+  easing: curve('inOut'),
+  reduceMotion: ReduceMotion.Never,
+}
+
+export const CONTENT_FADE_TIMING: WithTimingConfig = {
+  duration: CONTENT_FADE_DURATION,
+  easing: curve('inOut'),
+  reduceMotion: ReduceMotion.Never,
+}
+
+/**
+ * Opacity moves by Reanimated's CSS transitions, in C++ with no worklet per frame. The opacity is part of the
+ * committed style: a skeleton that comes back (no duration, so no transition) is opaque in the very commit that shows
+ * it, where a shared value set from an effect painted one frame at the last reveal's 0.
+ */
+const fadeStyle = (opacity: number, fadeDuration: number, delay = 0) =>
+  ({
+    opacity,
+    transitionDelay: ms(delay),
+    transitionDuration: ms(fadeDuration),
+    transitionProperty: 'opacity',
+    transitionTimingFunction: IN_OUT,
+  }) satisfies CSSTransitionProperties & {opacity: number}
+
+type FadeStyle = ReturnType<typeof fadeStyle>
+
+export const PLACEHOLDER_SHOWN = fadeStyle(1, 0)
+
+export const PLACEHOLDER_LEAVING = fadeStyle(0, PLACEHOLDER_FADE_DURATION)
+
+/** Content mounted hidden under a skeleton that waits for it, before the reveal. */
+export const CONTENT_ARMED = fadeStyle(0, 0)
+
+/** Hidden content shown at once: motion reduced. */
+export const CONTENT_SHOWN = fadeStyle(1, 0)
+
+const ARRIVING = Array.from({length: MAX_CASCADE_STEPS + 1}, (_, step) =>
+  fadeStyle(1, CONTENT_FADE_DURATION, CONTENT_FADE_DELAY + step * duration.stagger)
+)
+
+/** Hidden content fading in when the reveal starts, on its cascade step (`cascadeStep`). */
+export const contentArriving = (step: number): FadeStyle => ARRIVING[step] ?? CONTENT_SHOWN
+
+/** A list row's `Skeleton.Slot` mounted already loaded while its list reveals: the content's fade, as `entering`. */
+export const SLOT_ENTERING: EntryExitAnimationFunction = () => {
+  'worklet'
+  return {
+    animations: {opacity: withDelay(CONTENT_FADE_DELAY, withTiming(1, CONTENT_FADE_TIMING), ReduceMotion.Never)},
+    initialValues: {opacity: 0},
+  }
+}
+
+const FADE_IN = css.keyframes({from: {opacity: 0}, to: {opacity: 1}})
+
+const enteringStyle = (step: number) =>
+  ({
+    animationDelay: ms(CONTENT_FADE_DELAY + step * duration.stagger),
+    animationDuration: ms(CONTENT_FADE_DURATION),
+    animationFillMode: 'both',
+    animationName: FADE_IN,
+    animationTimingFunction: IN_OUT,
+    opacity: 0,
+  }) satisfies CSSAnimationProperties & {opacity: number}
+
+const ENTERING = Array.from({length: MAX_CASCADE_STEPS + 1}, (_, step) => enteringStyle(step))
+
+/**
+ * Content mounted by the reveal fades in by a CSS animation on its cascade step (`cascadeStep`), held at both ends.
+ * Its own opacity is 0: Reanimated attaches the animation a commit after the mount, and the frame in between showed
+ * the content whole over its skeleton.
+ */
+export const contentEntering = (step: number) => ENTERING[step] ?? ENTERING[0]
 
 const SLOT_TIMING = timing('medium', 'smoothOut')
 
@@ -77,8 +182,6 @@ export type RevealInternals = {
   isPreparing: boolean
   /** The reveal has started and its fades are still playing: what mounts now fades in. */
   isRevealing: boolean
-  /** The skeleton's opacity. */
-  placeholderOpacity: SharedValue<number> | undefined
 }
 
 /**
@@ -94,7 +197,6 @@ const internalsOf = (reveal: SkeletonRevealState): RevealInternals =>
     isLeaving: false,
     isPreparing: false,
     isRevealing: false,
-    placeholderOpacity: undefined,
   }
 
 export type SkeletonScopeState = RevealInternals &
@@ -149,6 +251,12 @@ export const useRevealMode = (scope: SkeletonScopeState | null): RevealMode => {
 export type SkeletonFadeGroup = {opacity: SharedValue<number>}
 
 export const SkeletonFadeGroupContext = createContext<SkeletonFadeGroup | null>(null)
+
+/**
+ * Whether the skeleton around a bone is fading out: its highlight fades away quickly rather than sweeping on over a
+ * skeleton on its way out, and a bone mounted already leaving (a fading copy) gets none.
+ */
+export const SkeletonLeavingContext = createContext(false)
 
 /** Whether a `Skeleton.Pause` above holds the bones still. */
 export const SkeletonPauseContext = createContext(false)

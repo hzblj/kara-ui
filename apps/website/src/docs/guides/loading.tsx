@@ -127,7 +127,7 @@ export const loading: Guide = {
               'the same crossfade, for a whole screen',
             ],
             [
-              'Content with no matching skeleton',
+              'A list, or content with no matching skeleton',
               '`Skeleton.Content enter="cascade"`',
               'blocks fade in one after another, in screen order',
             ],
@@ -147,6 +147,21 @@ export const loading: Guide = {
 
       <Section id="reveal" title="One block">
         <CodeBlock code={REVEAL_USAGE} language="tsx" />
+      </Section>
+
+      <Section id="motion" title="How it moves">
+        <List
+          items={[
+            'A hand-over takes `slow` (400 ms), eased in and out.',
+            'The skeleton fades out over the first 60 %, and the content fades in over the last 75 %.',
+            'Neither sits at half for long, so loaded text never lies over bars you can still read.',
+            'In `Skeleton.Reveal` and `Skeleton.Content` both pass through a soft 2 pt blur: the skeleton blurs away, the content comes into focus.',
+            'Android below 12 has no blur and only fades.',
+            'List rows (`Skeleton.Crossfade`) and morphing sections (`Skeleton.Slot`) fade on the same timing, without the blur.',
+            'The highlight fades away first, in `quick` (150 ms), rather than sweeping on over a skeleton on its way out.',
+            'Loading again brings the skeleton back in the same frame, with no fade.',
+          ]}
+        />
       </Section>
 
       <Section id="crossfade" title="A whole screen">
@@ -169,6 +184,11 @@ export const loading: Guide = {
           }
         </P>
         <CodeBlock code={CASCADE_USAGE} language="tsx" />
+        <P>
+          {
+            'Use it for lists: make each row a block. The cap keeps a long list from trickling in, and every row past the eighth arrives with the eighth.'
+          }
+        </P>
       </Section>
 
       <Section id="morph" title="Sections that morph">
@@ -229,9 +249,14 @@ export const loading: Guide = {
           columns={['', 'Motion', 'With motion reduced']}
           rows={[
             ['Bones', 'the highlight sweeps across', 'hold still'],
-            ['Crossfade, `Skeleton.Crossfade`, `Skeleton.Fade`', 'fades', 'fades'],
-            ['Cascade', 'fades in, one after another', 'fades in, one after another'],
-            ['`Skeleton.Slot`', 'resizes to the content', 'snaps to the content, and fades'],
+            [
+              '`Skeleton.Reveal`, `Skeleton.Content`',
+              'fades through a soft blur',
+              'the content replaces the skeleton at once',
+            ],
+            ['`Skeleton.Crossfade`, `Skeleton.Fade`', 'fades through', 'the row shows at once'],
+            ['Cascade', 'fades in, one after another', 'appears at once'],
+            ['`Skeleton.Slot`', 'resizes to the content', 'snaps to the content'],
           ]}
         />
       </Section>
@@ -242,6 +267,7 @@ export const loading: Guide = {
     {id: 'bones', label: 'Bones'},
     {id: 'choosing', label: 'Which hand-over'},
     {id: 'reveal', label: 'One block'},
+    {id: 'motion', label: 'How it moves'},
     {id: 'crossfade', label: 'A whole screen'},
     {id: 'cascade', label: 'Blocks in turn'},
     {id: 'morph', label: 'Sections that morph'},
