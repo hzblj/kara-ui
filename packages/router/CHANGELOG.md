@@ -1,5 +1,14 @@
 # @hzblj/kara-router
 
+## 0.35.0
+
+### Patch Changes
+
+- Updated dependencies [[`3cb1ba1`](https://github.com/hzblj/kara-ui/commit/3cb1ba1eabc9f399d7255046e649c68e1963976d)]:
+  - @hzblj/kara-components@0.35.0
+  - @hzblj/kara-theme@0.35.0
+  - @hzblj/kara-native@0.35.0
+
 ## 0.34.1
 
 ### Patch Changes

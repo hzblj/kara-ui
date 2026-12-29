@@ -1,5 +1,13 @@
 # @hzblj/kara-sx
 
+## 0.35.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hzblj/kara-theme@0.35.0
+  - @hzblj/kara-native@0.35.0
+
 ## 0.34.1
 
 ### Patch Changes
