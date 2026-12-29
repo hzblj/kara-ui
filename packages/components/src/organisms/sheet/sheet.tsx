@@ -2,6 +2,8 @@ import {useAppTheme, withOpacity} from '@hzblj/kara-theme'
 import {type DetentChangeEvent, type GrabberOptions, TrueSheet} from '@lodev09/react-native-true-sheet'
 import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef} from 'react'
 import {Platform, StyleSheet, View} from 'react-native'
+
+import {SheetSurfaceProvider} from '../../hooks/sheet-surface'
 import type {SheetComponent, SheetDetent, SheetProps} from './sheet.types'
 import {SheetHeader} from './sheet-header'
 import {SheetScrollContext, SheetScrollView} from './sheet-scroll'
@@ -55,6 +57,8 @@ const SheetRoot = ({
 
     return {adaptive: false, color}
   }, [inverted, theme])
+  const isSystemBackground = systemBackground && Platform.OS === 'ios'
+  const surface = useMemo(() => ({bg: isSystemBackground ? undefined : bg}), [bg, isSystemBackground])
   const sheetRef = useRef<TrueSheet>(null)
   const presented = useRef(false)
   /** A dismissal we asked for: `onDismiss` reports the user's, never ours. */
@@ -122,7 +126,7 @@ const SheetRoot = ({
   return (
     <View collapsable={false} pointerEvents="box-none" style={styles.host}>
       <TrueSheet
-        backgroundColor={systemBackground && Platform.OS === 'ios' ? undefined : theme.color(bg)}
+        backgroundColor={isSystemBackground ? undefined : theme.color(bg)}
         cornerRadius={CORNER_RADIUS}
         detents={detents}
         dimmed={dimmed}
@@ -141,10 +145,12 @@ const SheetRoot = ({
         scrollableOptions={sheetHeader.scrollableOptions}
         testID={testID}
       >
-        <SheetScrollContext.Provider value={sheetHeader.scrollContext}>
-          {sheetHeader.staticLargeTitle}
-          {content}
-        </SheetScrollContext.Provider>
+        <SheetSurfaceProvider value={surface}>
+          <SheetScrollContext.Provider value={sheetHeader.scrollContext}>
+            {sheetHeader.staticLargeTitle}
+            {content}
+          </SheetScrollContext.Provider>
+        </SheetSurfaceProvider>
       </TrueSheet>
     </View>
   )

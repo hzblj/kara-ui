@@ -45,7 +45,7 @@
   "search-bar": {"steps": [1600, 900, 120, 120, 120, 120, 120, 120]},
   "segmented-control": {"steps": [1300, 1300, 1300]},
   "sheet": {"frame": "bottom", "steps": [5400, 800]},
-  "skeleton": {"period": 3200},
+  "skeleton": {"steps": [3000, 1600]},
   "slider": {"period": 4200},
   "snackbar": {"steps": [3000, 1400]},
   "stacks": {},

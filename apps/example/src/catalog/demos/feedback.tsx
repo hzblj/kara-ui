@@ -15,7 +15,7 @@ import {
   Tooltip,
   VStack,
 } from '@hzblj/kara-ui'
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 
 import {Section} from '../../ui'
 import type {CatalogEntry} from '../catalog.types'
@@ -77,17 +77,64 @@ const ActivityIndicatorDemo = () => (
   </>
 )
 
-const SkeletonDemo = () => (
-  <Section caption="Placeholders while content loads.">
-    <Box bg="surface.primary" borderRadius="large" flexDirection="row" gap="s12" p="s16">
-      <Skeleton borderRadius="full" h={48} w={48} />
-      <Box flex={1} gap="s8" justify="center">
-        <Skeleton h={16} w={160} />
-        <Skeleton h={16} />
-      </Box>
+const SkeletonRow = () => (
+  <Box align="center" flexDirection="row" gap="s12">
+    <Skeleton borderRadius="full" h={48} w={48} />
+    <Box flex={1}>
+      <Skeleton.Text lines={['60%']} variant="body" />
+      <Skeleton.Text lines={['40%']} variant="subheadline" />
     </Box>
-  </Section>
+  </Box>
 )
+
+const SkeletonDemo = () => {
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    if (!isLoading) {
+      return
+    }
+
+    const timer = setTimeout(() => setIsLoading(false), 1600)
+
+    return () => clearTimeout(timer)
+  }, [isLoading])
+
+  return (
+    <>
+      <Section caption="One highlight sweeps across every bone on screen." title="Bones">
+        <Box bg="surface.primary" borderRadius="large" p="s16">
+          <SkeletonRow />
+        </Box>
+      </Section>
+      <Section caption="The skeleton shows at once; the content crossfades in over it." title="Reveal">
+        <Box bg="surface.primary" borderRadius="large" p="s16">
+          <Skeleton.Reveal isLoading={isLoading} placeholder={<SkeletonRow />}>
+            <Box align="center" flexDirection="row" gap="s12">
+              <Box bg="fill.accent.base" borderRadius="full" h={48} w={48} />
+              <Box flex={1}>
+                <RnText variant="body">Order 10482</RnText>
+                <RnText color="content.secondary" variant="subheadline">
+                  Delivered, 2 items
+                </RnText>
+              </Box>
+            </Box>
+          </Skeleton.Reveal>
+        </Box>
+        <Pressable
+          alignSelf="flex-start"
+          bg="fill.tertiary"
+          borderRadius="full"
+          onPress={() => setIsLoading(true)}
+          px="s16"
+          py="s8"
+        >
+          <RnText variant="labelMedium">Reload</RnText>
+        </Pressable>
+      </Section>
+    </>
+  )
+}
 
 const SnackbarDemo = () => {
   const [deleted, setDeleted] = useState(false)
@@ -216,7 +263,7 @@ export const FEEDBACK: CatalogEntry[] = [
     tags: KARA_MODULE,
   },
   {
-    code: '<Skeleton h={16} w={160} />',
+    code: "<Skeleton.Reveal isLoading={isLoading} placeholder={<Skeleton.Text lines={['60%']} />}>\n  <Order />\n</Skeleton.Reveal>",
     Demo: SkeletonDemo,
     id: 'skeleton',
     name: 'Skeleton',
