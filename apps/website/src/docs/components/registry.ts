@@ -548,13 +548,66 @@ export const COMPONENTS: ComponentDoc[] = [
       'Every variant grows with Dynamic Type on iOS and font scale on Android.',
       'With `numberOfLines`, iOS ends the last line with an ellipsis; Android clips it.',
       'It takes the native `sx` surface: padding, a background, a frame. `wide` puts the text on the side `align` names.',
-      'On iOS, `contentTransition` with `animation` rolls a number to its next value; Android shows the new one at once.',
+      'On iOS, `contentTransition` with `animation` rolls a number to its next value; Android shows the new one at once. `RollingText` rolls on both, in any layout.',
       '`monospaced` sets it in the theme’s fixed-width face (`fonts.mono`, else Menlo and `monospace`); `monospacedDigit` keeps the face and only gives its digits one width.',
       'Text cut short ends in an ellipsis on both platforms; `truncation` puts it at the head or in the middle (on a single line only, on Android).',
     ],
     renders: {android: 'Compose Text', ios: 'SwiftUI Text'},
     summary: 'Text in the type scale, coloured by token.',
     types: ['TextProps'],
+  },
+  {
+    code: `<RollingText text={formatPrice(total)} value={total} variant="headingS" />`,
+    examples: [
+      {
+        code: `<RollingText color="content.tertiary" strikethrough text={formatPrice(fullPrice)} value={fullPrice} />
+<RollingText text={formatPrice(salePrice)} value={salePrice} variant="headingS" />`,
+        title: 'A price that no longer applies',
+      },
+      {
+        code: `<Box align="center" flexDirection="row" justify="space-between">
+  <RnText>Total</RnText>
+  <RollingText text={formatPrice(total)} value={total} variant="headline" />
+</Box>`,
+        title: 'At the end of a row',
+      },
+    ],
+    exports: ['RollingText'],
+    group: 'content',
+    host: 'self',
+    id: 'rolling-text',
+    name: 'RollingText',
+    notes: [
+      '`text` is what shows, formatted as you like; `value` is the number it stands for and says which way the digits roll: up while it grows, down while it falls.',
+      'The first value shows at once, and so does a new `text` for the same `value` (another currency or locale).',
+      'Set in tabular figures, so a digit that changes does not move the others.',
+      'It renders anywhere and takes its size from React Native layout, as an `RnText` of the same string would. Inside a `Screen` or an `Island` it joins that host.',
+      'Its box takes `Box`’s `sx`; `align="flex-end"` keeps the text at the trailing edge of a wider box.',
+      'Screen readers read it as one text: `text`, unless `accessibilityLabel` says otherwise.',
+      'With motion reduced, a new value shows at once. `strikethrough` on Android breaks for the moment a digit rolls.',
+    ],
+    renders: {android: 'Compose Text per character (kara)', ios: 'SwiftUI Text, numericText transition (kara)'},
+    summary: 'A price or a total whose digits roll to the next value.',
+    types: ['RollingTextProps'],
+  },
+  {
+    code: `<RollingNumber countDuration={1200} countFrom={0} value={score} variant="displayL" />`,
+    examples: [{code: '<RollingNumber value={unread} variant="labelMedium" />', title: 'A count that changes'}],
+    exports: ['RollingNumber'],
+    group: 'content',
+    host: 'self',
+    id: 'rolling-number',
+    name: 'RollingNumber',
+    notes: [
+      'Mount it when the count should start: it counts from `countFrom` over `countDuration` milliseconds, easing out.',
+      'A later `value` counts on from the number on screen. Without `countDuration` it goes straight there and only the changed digits roll.',
+      'As wide as the widest number it shows, digits at its trailing edge, so the ones digit never moves and a new leading digit appears in its own place.',
+      'It renders anywhere and takes its size from React Native layout. Inside a `Screen` or an `Island` it joins that host.',
+      'Screen readers read `value` at once, not the count. With motion reduced it shows `value` at once.',
+    ],
+    renders: {android: 'Compose Text per digit (kara)', ios: 'SwiftUI Text, numericText transition (kara)'},
+    summary: 'A whole number that counts up to its value.',
+    types: ['RollingNumberProps'],
   },
   {
     code: `<Label icon="star" title="Featured" color="content.accent" variant="labelMedium" />`,

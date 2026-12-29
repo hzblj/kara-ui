@@ -40,6 +40,8 @@
   "rn-scroll-view": {},
   "rn-text": {},
   "rn-tooltip": {"steps": [3000, 1200]},
+  "rolling-number": {"steps": [1600, 1600]},
+  "rolling-text": {"steps": [1400, 1400, 1400]},
   "screen": {"frame": "screen"},
   "scroll-edge-container": {"flow": "scroll-edge-container"},
   "scroll-view": {},
