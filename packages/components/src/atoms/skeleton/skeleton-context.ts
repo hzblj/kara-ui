@@ -14,7 +14,7 @@ import {
   withTiming,
 } from 'react-native-reanimated'
 
-import type {SkeletonRevealState} from './skeleton.types'
+import type {SkeletonAnimation, SkeletonRevealState} from './skeleton.types'
 
 /** The whole hand-over from skeleton to content, as transitions.dev's reveal: `slow`, one thing swapped for another. */
 export const REVEAL_DURATION = duration.slow
@@ -254,6 +254,9 @@ export const SkeletonLeavingContext = createContext(false)
 
 /** Whether a `Skeleton.Pause` above holds the bones still. */
 export const SkeletonPauseContext = createContext(false)
+
+/** How the bones below show that they are loading, from the nearest `Skeleton.Scope` that names it. */
+export const SkeletonAnimationContext = createContext<SkeletonAnimation>('shimmer')
 
 let overlayCount = 0
 

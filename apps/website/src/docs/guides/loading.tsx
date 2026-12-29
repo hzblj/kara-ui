@@ -73,6 +73,11 @@ const WAITS_USAGE = `const reveal = useSkeletonReveal(isLoading, {waitsForConten
   </Skeleton.Content>
 </Skeleton.Scope>`
 
+const PULSE_USAGE = `<Skeleton.Scope animation="pulse" reveal={reveal}>
+  <Skeleton.Placeholder gap="s12">{skeletonRows}</Skeleton.Placeholder>
+  <Skeleton.Content gap="s12">{rows}</Skeleton.Content>
+</Skeleton.Scope>`
+
 const PAUSE_USAGE = `import {useIsFocused} from '@react-navigation/native'
 
 const isFocused = useIsFocused()
@@ -101,7 +106,7 @@ export const loading: Guide = {
         <CodeBlock code={BONES_USAGE} language="tsx" />
         <List
           items={[
-            'One highlight sweeps across every bone on screen in a single slanted stream.',
+            'One highlight sweeps across every bone on screen in a single slanted stream, or the bones pulse (see below).',
             'A bone without `w` fills the row. Wrap a layout in `Skeleton` to make the whole of it one bone.',
             '`Skeleton.Text` lines are as tall as the text they stand for, at the user’s text size.',
           ]}
@@ -112,6 +117,29 @@ export const loading: Guide = {
             ['`default`', 'a page or a card', '`fill.quaternary`'],
             ['`strong`', 'a grey surface, where `default` is too faint', '`fill.secondary`'],
             ['`inverse`', '`surface.high.contrast`', '`fill.inverse`'],
+          ]}
+        />
+      </Section>
+
+      <Section id="animation" title="Shimmer or pulse">
+        <P>{'`animation` sets how bones show that they are loading.'}</P>
+        <Table
+          columns={['`animation`', 'What the bones do']}
+          rows={[
+            ['`shimmer` (default)', 'one highlight sweeps across every bone on screen'],
+            [
+              '`pulse`',
+              'every bone dims to half and back once a second, all in step, as transitions.dev’s skeleton loader',
+            ],
+          ]}
+        />
+        <CodeBlock code={PULSE_USAGE} language="tsx" />
+        <List
+          items={[
+            'Set it on `Skeleton.Scope` or `Skeleton.Reveal` for every bone below, or on one `Skeleton` or `Skeleton.Text`.',
+            'A bone’s own `animation` wins over its scope’s; a nested scope inherits from the one above.',
+            'A bone that mounts late joins the pulse in step with the rest.',
+            'The reveal is the same for both.',
           ]}
         />
       </Section>
@@ -248,7 +276,7 @@ export const loading: Guide = {
         <Table
           columns={['', 'Motion', 'With motion reduced']}
           rows={[
-            ['Bones', 'the highlight sweeps across', 'hold still'],
+            ['Bones', 'the highlight sweeps across, or they pulse', 'hold still'],
             [
               '`Skeleton.Reveal`, `Skeleton.Content`',
               'fades through a soft blur',
@@ -265,6 +293,7 @@ export const loading: Guide = {
   headings: [
     {id: 'loading', label: 'Loading states'},
     {id: 'bones', label: 'Bones'},
+    {id: 'animation', label: 'Shimmer or pulse'},
     {id: 'choosing', label: 'Which hand-over'},
     {id: 'reveal', label: 'One block'},
     {id: 'motion', label: 'How it moves'},

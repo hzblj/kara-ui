@@ -15,6 +15,7 @@ const BAR_TO_FONT_SIZE = 0.8
 export const SkeletonText = memo(
   ({
     align = 'start',
+    animation,
     borderRadius = 'small',
     isPaused,
     lines = ['100%'],
@@ -32,7 +33,14 @@ export const SkeletonText = memo(
       <Box aria-hidden testID={testID}>
         {lines.map((width, index) => (
           <Box align={align === 'center' ? 'center' : undefined} h={lineBox} justify="center" key={index}>
-            <SkeletonBone borderRadius={borderRadius} h={bar} isPaused={isPaused} tone={tone} w={width} />
+            <SkeletonBone
+              animation={animation}
+              borderRadius={borderRadius}
+              h={bar}
+              isPaused={isPaused}
+              tone={tone}
+              w={width}
+            />
           </Box>
         ))}
       </Box>

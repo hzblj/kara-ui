@@ -10,12 +10,20 @@ import type {ReactNode} from 'react'
 export type SkeletonTone = 'default' | 'inverse' | 'strong'
 
 /**
+ * How a bone shows that it is loading. `shimmer`: one highlight sweeps across every bone on screen in a single slanted
+ * stream. `pulse`: every bone dims to half and back once a second, all in step, as transitions.dev's skeleton loader.
+ */
+export type SkeletonAnimation = 'pulse' | 'shimmer'
+
+/**
  * A bone: a placeholder in the shape of what is loading. One highlight sweeps across every bone on screen in a single
  * slanted stream, so a screen of them reads as one surface. It holds still with motion reduced, under a paused
  * `Skeleton.Pause` and with `isPaused`. Hidden from screen readers: what is loading is for the screen to say. A React
  * Native view, so it needs no host.
  */
 export type SkeletonProps = {
+  /** How it shows that it is loading. What the `Skeleton.Scope` above says, else `shimmer`. */
+  animation?: SkeletonAnimation
   /** Width over height. With `w` or `h` unset, the other follows from it: a photo tile that fills the row. */
   aspectRatio?: number
   /** The corner radius. `small` by default. */
@@ -26,7 +34,7 @@ export type SkeletonProps = {
   flex?: number
   /** In points, or a percentage of the parent. Unset, the bone is as tall as its children. */
   h?: SxDimension
-  /** Holds the shimmer still, for a bone hidden by an ancestor's opacity: a bone that is not seen still animates. */
+  /** Holds the bone still, for one hidden by an ancestor's opacity: a bone that is not seen still animates. */
   isPaused?: boolean
   /** Test identifier, forwarded to the view. */
   testID?: string
@@ -43,9 +51,11 @@ export type SkeletonProps = {
 export type SkeletonTextProps = {
   /** Where a bar shorter than the line sits. `start` by default. */
   align?: 'center' | 'start'
+  /** How the bars show that they are loading, as on `Skeleton`. */
+  animation?: SkeletonAnimation
   /** The bars' corner radius. `small` by default. */
   borderRadius?: RadiiSize
-  /** Holds the shimmer still, as on `Skeleton`. */
+  /** Holds the bars still, as on `Skeleton`. */
   isPaused?: boolean
   /** One width per line, in points or a percentage of the row. One full line by default. */
   lines?: SxDimension[]
@@ -81,6 +91,8 @@ export type SkeletonRevealState = {
  * `Skeleton.Crossfade` and `Skeleton.Fade`. It adds no view.
  */
 export type SkeletonScopeProps = {
+  /** How every bone below shows that it is loading, unless a bone says otherwise. A scope above's, else `shimmer`. */
+  animation?: SkeletonAnimation
   children?: ReactNode
   /** The reveal from `useSkeletonReveal`. */
   reveal: SkeletonRevealState
@@ -166,6 +178,8 @@ export type SkeletonFadeProps = ResponsiveViewSx & {
 
 /** One slot that crossfades from its skeleton to its content: `useSkeletonReveal` and `Skeleton.Scope` in one. */
 export type SkeletonRevealProps = ResponsiveViewSx & {
+  /** How the placeholder's bones show that they are loading, as on `Skeleton.Scope`. */
+  animation?: SkeletonAnimation
   /** The content, shown once `isLoading` is false. */
   children?: ReactNode
   /** The initial load. Pass `isInitialLoading` or keep the previous data, never a background refetch. */
