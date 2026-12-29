@@ -8,6 +8,7 @@ import {
   Island,
   Picker,
   RadioGroup,
+  RangeSlider,
   RnText,
   SearchBar,
   SegmentedControl,
@@ -71,6 +72,26 @@ const SliderScene: Scene = ({phase}) => {
           <Text color="content.secondary" variant="labelMedium">{`${Math.round(volume * 100)} %`}</Text>
         </HStack>
         <Slider onValueChange={noop} value={volume} />
+      </VStack>
+    </Island>
+  )
+}
+
+/** Rests at 100 to 350, then both thumbs sweep out and back in through it: a drag, minus the finger. */
+const RangeSliderScene: Scene = ({phase}) => {
+  const swing = Math.sin(phase * Math.PI * 2)
+  const lower = Math.round((100 - 60 * swing) / 10) * 10
+  const upper = Math.round((350 + 90 * swing) / 10) * 10
+
+  return (
+    <Island>
+      <VStack bg="surface.primary" borderRadius="large" p="s16" spacing="s12" wide>
+        <HStack wide>
+          <Text variant="labelMedium">Price</Text>
+          <Spacer />
+          <Text color="content.secondary" variant="labelMedium">{`€${lower} to €${upper}`}</Text>
+        </HStack>
+        <RangeSlider max={500} min={0} onValueChange={noop} step={10} value={{lower, upper}} />
       </VStack>
     </Island>
   )
@@ -173,6 +194,7 @@ export const SELECTION_SCENES = {
   'date-picker': DatePickerScene,
   picker: PickerScene,
   'radio-group': RadioGroupScene,
+  'range-slider': RangeSliderScene,
   'search-bar': SearchBarScene,
   'segmented-control': SegmentedControlScene,
   slider: SliderScene,

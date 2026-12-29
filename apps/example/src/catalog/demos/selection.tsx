@@ -8,6 +8,8 @@ import {
   Island,
   Picker,
   RadioGroup,
+  RangeSlider,
+  type RangeSliderValue,
   SearchBar,
   SegmentedControl,
   Slider,
@@ -108,6 +110,67 @@ const SliderDemo = () => {
       >
         <Island>
           <Slider onValueChange={setPosition} onValueChangeEnd={setSeeked} value={position} />
+        </Island>
+      </Section>
+    </>
+  )
+}
+
+const PRICE_PRESETS: {label: string; value: RangeSliderValue}[] = [
+  {label: 'Under 100', value: {lower: 0, upper: 100}},
+  {label: '100 to 250', value: {lower: 100, upper: 250}},
+  {label: 'Over 250', value: {lower: 250, upper: 500}},
+]
+
+const RangeSliderDemo = () => {
+  const [price, setPrice] = useState<RangeSliderValue>({lower: 100, upper: 350})
+  const [applied, setApplied] = useState(price)
+  const [size, setSize] = useState<RangeSliderValue>({lower: 38, upper: 44})
+
+  const choose = (value: RangeSliderValue) => {
+    setPrice(value)
+    setApplied(value)
+  }
+
+  return (
+    <>
+      <Section
+        caption={`€${price.lower} to €${price.upper}. The chips move the thumbs from outside; the filter applies €${applied.lower} to €${applied.upper} once the finger lifts.`}
+      >
+        <Box gap="s12">
+          <Box flexDirection="row" gap="s8" wrap="wrap">
+            {PRICE_PRESETS.map(preset => (
+              <Chip
+                key={preset.label}
+                label={preset.label}
+                onPress={() => choose(preset.value)}
+                selected={preset.value.lower === price.lower && preset.value.upper === price.upper}
+              />
+            ))}
+          </Box>
+          <RangeSlider
+            lowerAccessibilityLabel="Minimum price"
+            max={500}
+            min={0}
+            onValueChange={setPrice}
+            onValueChangeEnd={setApplied}
+            step={10}
+            upperAccessibilityLabel="Maximum price"
+            value={price}
+          />
+        </Box>
+      </Section>
+      <Section caption="Inside an island it joins the island’s stack. Half sizes, at least one size apart; the second is disabled.">
+        <Island>
+          <VStack bg="surface.primary" borderRadius="large" p="s16" spacing="s12" wide>
+            <HStack wide>
+              <Text variant="labelMedium">EU size</Text>
+              <Spacer />
+              <Text color="content.secondary" variant="labelMedium">{`${size.lower} to ${size.upper}`}</Text>
+            </HStack>
+            <RangeSlider max={48} min={35} minimumDistance={1} onValueChange={setSize} step={0.5} value={size} />
+            <RangeSlider disabled max={48} min={35} value={{lower: 39, upper: 43}} />
+          </VStack>
         </Island>
       </Section>
     </>
@@ -414,6 +477,14 @@ export const SELECTION: CatalogEntry[] = [
     name: 'Slider',
     summary: 'A value along a range, picked by dragging.',
     tags: NATIVE,
+  },
+  {
+    code: '<RangeSlider min={0} max={500} step={10} value={price} onValueChange={setPrice} />',
+    Demo: RangeSliderDemo,
+    id: 'range-slider',
+    name: 'RangeSlider',
+    summary: 'A range between two thumbs, such as a price filter.',
+    tags: KARA_MODULE,
   },
   {
     code: '<Stepper label="Quantity" min={1} max={5} value={count} onValueChange={setCount} />',

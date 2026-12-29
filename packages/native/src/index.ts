@@ -8,6 +8,7 @@ export type {
   NavigationTitleTransitionConfig,
   NavigationTitleTransitionPreset,
 } from './navigation-title-transition'
+export {type RangeSliderSelection, type RangeSliderValue, useRangeSliderSelection} from './range-slider-selection'
 export * from './require-view'
 export type {SearchVoice, SearchVoiceMeter, SearchVoiceSizes} from './search-voice'
 export * from './status-bar-appearance'

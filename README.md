@@ -15,10 +15,10 @@
 
 A native-first design system for Expo. Its components are **real SwiftUI and Jetpack Compose views**:
 [`@expo/ui`](https://docs.expo.dev/versions/latest/sdk/ui/)'s, and Kara's own native components where `@expo/ui` has
-none (swipe actions, blur materials, a tintable segmented control, navigation bars, a zoom transition). Over both sits
-the **`sx` engine**, one token-typed styling surface that resolves into SwiftUI modifiers, Compose modifiers or React
-Native styles, so every component takes the same spacing, colours, radii and type, and the whole set reads as one
-design system on iOS and Android. The platform's colours and typeface by default, yours through the theme.
+none (swipe actions, blur materials, a tintable segmented control, a range slider, navigation bars, a zoom transition).
+Over both sits the **`sx` engine**, one token-typed styling surface that resolves into SwiftUI modifiers, Compose
+modifiers or React Native styles, so every component takes the same spacing, colours, radii and type, and the whole set
+reads as one design system on iOS and Android. The platform's colours and typeface by default, yours through the theme.
 
 <p>
   <img alt="Kara's example app on iOS: its home screen, drawn in SwiftUI" height="560" src="media/ios-home.png" />

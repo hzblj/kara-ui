@@ -61,14 +61,7 @@ export type SearchVoice = {
 /** A search field's voice event, as the native views send it. */
 export type SearchVoiceActionEvent = {nativeEvent: {action: 'start' | 'stop'}}
 
-/**
- * A shared object goes to a native view prop by its id: Fabric cannot carry the JavaScript object, and a prop that got
- * the object itself arrived as nothing.
- */
-export const sharedObjectId = (object: SearchVoiceMeter | null | undefined): number | null => {
-  const id: unknown = object ? Reflect.get(object, '__expo_shared_object_id__') : undefined
-  return typeof id === 'number' ? id : null
-}
+export {sharedObjectId} from './shared-object'
 
 export const searchVoiceColor = (color: ColorValue | undefined) =>
   color === undefined ? undefined : processColor(color)

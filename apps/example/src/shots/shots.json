@@ -35,6 +35,7 @@
   "pressable": {"flow": "pressable"},
   "progress": {"period": 3600},
   "radio-group": {"steps": [1300, 1300, 1300]},
+  "range-slider": {"period": 4200},
   "rn-flat-list": {},
   "rn-scroll-view": {},
   "rn-text": {},
