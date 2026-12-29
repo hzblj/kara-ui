@@ -7,7 +7,7 @@
 export const duration = {
   /** 250 ms: something arriving. A snackbar, a menu, a chevron turning, an icon swapped for another. */
   fast: 250,
-  /** 350 ms: a larger surface leaving. A panel or a toast closing. */
+  /** 350 ms: a larger surface leaving or resizing. A panel or a toast closing, a section growing from its skeleton. */
   medium: 350,
   /** 80 ms: what answers a touch. A press dimming, a highlight. Also a long stagger. */
   micro: 80,

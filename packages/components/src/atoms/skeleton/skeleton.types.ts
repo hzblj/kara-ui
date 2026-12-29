@@ -99,7 +99,10 @@ export type SkeletonScopeProps = {
 export type SkeletonPlaceholderProps = ResponsiveViewSx & {
   /** The bones, in the layout of the content they stand for. */
   children?: ReactNode
-  /** Stretches the bones to the placeholder's own height, for one sized by `flex` or `h`. Off by default. */
+  /**
+   * @deprecated Ignored. The bones sit right in the placeholder, so one sized by `flex` or `h` already holds them at
+   * its own height.
+   */
   isFilled?: boolean
   /** Test identifier, forwarded to the view. */
   testID?: string

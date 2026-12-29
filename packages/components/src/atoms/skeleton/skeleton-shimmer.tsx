@@ -49,6 +49,12 @@ const ANIMATION = animationOf(false)
 
 const LEAVING_ANIMATION = animationOf(true)
 
+/**
+ * A strip still fading in when its skeleton starts leaving keeps fading in: the fade out starts from full, so swapping
+ * to it there would brighten the band first. The skeleton's own fade carries it away.
+ */
+const hasFadedIn = (mountedAt: number) => Date.now() - mountedAt >= SHIMMER_FADE_IN_DURATION
+
 const BAND_TRANSFORM = [{skewX: SHIMMER_SKEW}]
 
 /**
@@ -79,6 +85,7 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
   const bandWidth = shimmerBandWidth(windowWidth)
   // Read once, when the strip mounts: a remount takes the stream's phase again.
   const [delays] = useState(() => [shimmerDelay(bandWidth), 0])
+  const [mountedAt] = useState(Date.now)
   const {bands, left} = useMemo(() => shimmerLayout(frame, bandWidth), [bandWidth, frame])
 
   useLayoutEffect(() => {
@@ -89,7 +96,7 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
 
   const stripStyle = useMemo<ViewStyle & CSSAnimationProperties>(
     () => ({
-      ...(isLeaving ? LEAVING_ANIMATION : ANIMATION),
+      ...(isLeaving && hasFadedIn(mountedAt) ? LEAVING_ANIMATION : ANIMATION),
       animationDelay: delays,
       bottom: 0,
       left,
@@ -97,7 +104,7 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
       top: 0,
       width: (bands - 1) * SHIMMER_PERIOD + bandWidth,
     }),
-    [bandWidth, bands, delays, isLeaving, left]
+    [bandWidth, bands, delays, isLeaving, left, mountedAt]
   )
 
   const bandStyles = useMemo(
@@ -123,10 +130,14 @@ const ShimmerStrip = ({frame, highlight, isLeaving}: SkeletonShimmerProps) => {
 
 /**
  * A strip that would mount on a skeleton already leaving (a fading copy, a bone measured late) stays out: it would
- * only flash in to fade away.
+ * only flash in to fade away. Once loading starts again it comes in like any other.
  */
 export const SkeletonShimmer = memo((props: SkeletonShimmerProps) => {
-  const [isBornLeaving] = useState(props.isLeaving)
+  const [isBornLeaving, setIsBornLeaving] = useState(props.isLeaving)
+
+  if (isBornLeaving && !props.isLeaving) {
+    setIsBornLeaving(false)
+  }
 
   return isBornLeaving ? null : <ShimmerStrip {...props} />
 })

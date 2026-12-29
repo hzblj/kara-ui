@@ -6,8 +6,10 @@ import UIKit
  public way to blur a view's own layer, so this sits on top of both and blurs its backdrop, from nothing up to `radius`
  at the middle of `duration` and back to nothing, along `easing`.
 
- It plays once, from the moment it reaches a window, and owns nothing afterwards: the display link stops, the paused
- animator is released and the effect is cleared, so a view left mounted after its run is a plain empty view.
+ It plays once, timed from the moment it is created, which is when the reveal's fades start too: a view that reaches
+ a window late (a screen coming back) picks the run up where the fades are, and one whose run already ended plays
+ nothing over settled content. It owns nothing afterwards: the display link stops, the paused animator is released and
+ the effect is cleared, so a view left mounted after its run is a plain empty view.
 
  UIKit has no blur radius either. The radius is a fraction of `systemUltraThinMaterial` held by a paused
  `UIViewPropertyAnimator`, the way `BlurView` sets its intensity. Measured on iOS 27, that material blurs by about
@@ -21,7 +23,7 @@ public final class RevealBlurView: ExpoView {
   private let effectView = UIVisualEffectView(effect: nil)
   private var animator: UIViewPropertyAnimator?
   private var displayLink: CADisplayLink?
-  private var startTime: CFTimeInterval = 0
+  private let createdAt = CACurrentMediaTime()
   private var isFinished = false
 
   /** The standard deviation at the peak, in points. */
@@ -65,6 +67,10 @@ public final class RevealBlurView: ExpoView {
     guard !isFinished, displayLink == nil, radius > 0, duration > 0 else {
       return
     }
+    guard (CACurrentMediaTime() - createdAt) * 1000 < delay + duration else {
+      isFinished = true
+      return
+    }
     let effect = UIBlurEffect(style: .systemUltraThinMaterial)
     let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak effectView] in
       effectView?.effect = effect
@@ -76,11 +82,10 @@ public final class RevealBlurView: ExpoView {
     let link = CADisplayLink(target: RevealBlurDisplayLinkTarget(owner: self), selector: #selector(RevealBlurDisplayLinkTarget.tick))
     link.add(to: .main, forMode: .common)
     displayLink = link
-    startTime = CACurrentMediaTime()
   }
 
   fileprivate func tick() {
-    let elapsed = (CACurrentMediaTime() - startTime) * 1000 - delay
+    let elapsed = (CACurrentMediaTime() - createdAt) * 1000 - delay
     let progress = CGFloat(min(max(elapsed / duration, 0), 1))
     guard progress < 1 else {
       finish()

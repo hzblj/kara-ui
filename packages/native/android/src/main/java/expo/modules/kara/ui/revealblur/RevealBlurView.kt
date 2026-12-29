@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import android.view.animation.PathInterpolator
 import androidx.annotation.RequiresApi
@@ -20,7 +21,9 @@ import expo.modules.kotlin.views.ExpoView
  * own layer is blurred (Android 12+, `RenderEffect`), edges fading out (`DECAL`) instead of smearing. A
  * `ValueAnimator` on the UI thread moves the radius, so nothing crosses to JavaScript while it plays. The effect is only
  * there while it plays: the parent's render effect is cleared when the run ends or this view is removed, so a settled
- * screen draws as if it had never been there. Below Android 12 it does nothing.
+ * screen draws as if it had never been there. The run is timed from the moment the view is created, which is when the
+ * reveal's fades start too: attached late (a screen coming back) it picks the run up where the fades are, and once the
+ * run is over it blurs nothing that has already settled. Below Android 12 it does nothing.
  */
 @SuppressLint("ViewConstructor")
 class RevealBlurView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -39,6 +42,7 @@ class RevealBlurView(context: Context, appContext: AppContext) : ExpoView(contex
   /** Cubic bézier control points (`x1, y1, x2, y2`). */
   var easing = floatArrayOf(0.42f, 0f, 0.58f, 1f)
 
+  private val createdAt = SystemClock.uptimeMillis()
   private var animator: ValueAnimator? = null
   private var target: View? = null
   private var isFinished = false
@@ -67,11 +71,18 @@ class RevealBlurView(context: Context, appContext: AppContext) : ExpoView(contex
     if (isFinished || animator != null || duration <= 0) {
       return
     }
+    val elapsed = SystemClock.uptimeMillis() - createdAt
+    if (elapsed >= delay + duration) {
+      isFinished = true
+      return
+    }
     target = parentView
-    apply(parentView, from)
+    if (elapsed < delay) {
+      apply(parentView, from)
+    }
     animator = ValueAnimator.ofFloat(from, to).apply {
       duration = this@RevealBlurView.duration
-      startDelay = delay
+      startDelay = (delay - elapsed).coerceAtLeast(0L)
       interpolator = PathInterpolator(easing[0], easing[1], easing[2], easing[3])
       addUpdateListener { apply(parentView, it.animatedValue as Float) }
       addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -80,6 +91,9 @@ class RevealBlurView(context: Context, appContext: AppContext) : ExpoView(contex
         }
       })
       start()
+      if (elapsed > delay) {
+        currentPlayTime = elapsed - delay
+      }
     }
   }
 

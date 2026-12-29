@@ -1,9 +1,14 @@
 import type {ReactNode} from 'react'
-import type {ViewStyle} from 'react-native'
+import type {LayoutRectangle, ViewStyle} from 'react-native'
 
 export type ArrivingBlurProps = {
   /** Milliseconds after the reveal starts that this block's own fade starts: its cascade step. */
   delay: number
+}
+
+export type OverlayBlurProps = {
+  /** The leaving placeholder's frame in the parent they share. */
+  frame: LayoutRectangle
 }
 
 /**
@@ -16,8 +21,11 @@ export type SkeletonBlurs = {
   ArrivingBlur: (props: ArrivingBlurProps) => ReactNode
   /** Inside the fading skeleton, while it fades out. Android only. */
   LeavingBlur: () => ReactNode
-  /** Over the leaving skeleton and the content under it, outside anything that fades. iOS only. */
-  OverlayBlur: () => ReactNode
+  /**
+   * Over the leaving skeleton and the content under it, beside the placeholder at its last `frame` and never inside
+   * anything that fades. iOS only.
+   */
+  OverlayBlur: (props: OverlayBlurProps) => ReactNode
   /** What the leaving skeleton adds to its frame, so `OverlayBlur` lies over the content. */
   leavingLayerStyle: ViewStyle | undefined
 }

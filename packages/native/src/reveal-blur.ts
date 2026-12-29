@@ -32,14 +32,14 @@ export type LayerBlurProps = {
 }
 
 /**
- * iOS only. A soft blur that comes and goes once over what lies behind it, from the moment it mounts: a skeleton
+ * iOS only. A soft blur that comes and goes once over what lies behind it, timed from the moment it mounts: a skeleton
  * handing over to its content. Lay it over both, never inside a view that fades. Internal to kara's skeleton: not in
  * the `swift-ui` bindings.
  */
 export const RevealBlur = requireKaraView<RevealBlurProps>('RevealBlurView')
 
 /**
- * Android only. Blurs the view it is mounted in, once, from `from` to `to`, from the moment it mounts, and clears the
+ * Android only. Blurs the view it is mounted in, once, from `from` to `to`, timed from the moment it mounts, and clears the
  * blur when the run ends (Android 12+; nothing below). A child with no size: mount it inside the view to blur, which
  * must not be flattened away (`collapsable={false}`). Internal to kara's skeleton: not in the `jetpack-compose`
  * bindings.

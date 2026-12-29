@@ -14,11 +14,12 @@ import {
 const {LeavingBlur, OverlayBlur, leavingLayerStyle} = skeletonBlurs
 
 /**
- * Out of the flow at its last measured frame: the content lays out under it at once, in the place it leaves, and
- * nothing moves while it fades out.
+ * Out of the flow at its last measured frame, fading out: the content lays out under it at once, in the place it
+ * leaves, and nothing moves while it goes.
  */
-const leavingStyle = ({height, width, x, y}: LayoutRectangle): ViewStyle => ({
+const leavingStyle = ({height, width, x, y}: LayoutRectangle): ViewStyle & typeof PLACEHOLDER_LEAVING => ({
   ...leavingLayerStyle,
+  ...PLACEHOLDER_LEAVING,
   height,
   left: x,
   marginBottom: 0,
@@ -31,11 +32,13 @@ const leavingStyle = ({height, width, x, y}: LayoutRectangle): ViewStyle => ({
 })
 
 /**
- * There is no `exiting` on purpose: Reanimated drops a view's CSS animations when React unmounts it, so a skeleton
- * removed with an exit animation froze its shimmer mid-fade. It fades by a CSS transition on the inner view and
- * unmounts once the reveal is over; outside the reveal that view is plain opaque, with nothing animated left on it.
+ * One view, the caller's `sx` on it with the bones right inside, so its background, border and child layout (`gap`,
+ * alignment) fade with the bones and lay them out. There is no `exiting` on purpose: Reanimated drops a view's CSS
+ * animations when React unmounts it, so a skeleton removed with an exit animation froze its shimmer mid-fade. It fades
+ * by a CSS transition and unmounts once the reveal is over; outside the reveal it is plain opaque, with nothing
+ * animated left on it. The iOS blur lies beside it, over the content too, never inside the view that fades.
  */
-export const SkeletonPlaceholder = ({children, isFilled = false, testID, ...sx}: SkeletonPlaceholderProps) => {
+export const SkeletonPlaceholder = ({children, isFilled: _isFilled, testID, ...sx}: SkeletonPlaceholderProps) => {
   const scope = useRequiredSkeletonScope('Skeleton.Placeholder')
   const [frame, setFrame] = useState<LayoutRectangle | null>(null)
   const {isLeaving} = scope
@@ -51,26 +54,34 @@ export const SkeletonPlaceholder = ({children, isFilled = false, testID, ...sx}:
     [isLeaving]
   )
 
-  const style = useMemo(() => (isLeaving && frame ? leavingStyle(frame) : undefined), [frame, isLeaving])
+  const style = useMemo(() => {
+    if (!isLeaving) {
+      return PLACEHOLDER_SHOWN
+    }
+
+    return frame ? leavingStyle(frame) : PLACEHOLDER_LEAVING
+  }, [frame, isLeaving])
 
   if (!scope.isPlaceholderShown) {
     return null
   }
 
   return (
-    <Box {...sx} aria-hidden onLayout={handleLayout} pointerEvents="none" style={style} testID={testID}>
-      <SkeletonLeavingContext.Provider value={isLeaving}>
-        <Box
-          animated
-          collapsable={false}
-          flex={isFilled ? 1 : undefined}
-          style={isLeaving ? PLACEHOLDER_LEAVING : PLACEHOLDER_SHOWN}
-        >
-          {children}
-          {isLeaving ? <LeavingBlur /> : null}
-        </Box>
-      </SkeletonLeavingContext.Provider>
-      {isLeaving ? <OverlayBlur /> : null}
-    </Box>
+    <>
+      <Box
+        {...sx}
+        animated
+        aria-hidden
+        collapsable={false}
+        onLayout={handleLayout}
+        pointerEvents="none"
+        style={style}
+        testID={testID}
+      >
+        <SkeletonLeavingContext.Provider value={isLeaving}>{children}</SkeletonLeavingContext.Provider>
+        {isLeaving ? <LeavingBlur /> : null}
+      </Box>
+      {isLeaving && frame ? <OverlayBlur frame={frame} /> : null}
+    </>
   )
 }
