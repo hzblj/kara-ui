@@ -1103,6 +1103,12 @@ const OrderSkeleton = () => (
         title: 'A row of a list that drops its skeleton rows',
       },
       {
+        code: `<Skeleton.Reveal animation="pulse" isLoading={isLoading} placeholder={<OrderSkeleton />}>
+  <Order order={order} />
+</Skeleton.Reveal>`,
+        title: 'Pulse instead of the shimmer',
+      },
+      {
         code: `<Skeleton.Pause isPaused={!isFocused}>
   <OrdersScreen />
 </Skeleton.Pause>`,
@@ -1116,6 +1122,7 @@ const OrderSkeleton = () => (
     name: 'Skeleton',
     notes: [
       'One highlight sweeps across every bone on screen in a single slanted stream, however late a bone mounts.',
+      '`animation="pulse"` dims every bone to half and back once a second instead, all in step, as transitions.dev’s skeleton loader. Set it on a bone, or on `Skeleton.Scope` or `Skeleton.Reveal` for every bone below.',
       'Leave `w` unset and a bone fills the row. `Skeleton.Text` lines are as tall as the text they stand for, at the user’s text size.',
       '`tone`: `default` on a page or a card, `strong` where a bone has to read on a grey surface, `inverse` on `surface.high.contrast`.',
       'The skeleton shows at once and the content always crossfades in, however fast it came. Pass the first load, never a background refetch.',

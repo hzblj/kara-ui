@@ -6,11 +6,11 @@ import {SkeletonScope} from './skeleton-scope'
 import {useSkeletonReveal} from './use-skeleton-reveal'
 
 /** One slot: the placeholder while loading, then the content crossfading over it. The box holds both. */
-export const SkeletonReveal = ({children, isLoading, placeholder, testID, ...sx}: SkeletonRevealProps) => {
+export const SkeletonReveal = ({animation, children, isLoading, placeholder, testID, ...sx}: SkeletonRevealProps) => {
   const reveal = useSkeletonReveal(isLoading)
 
   return (
-    <SkeletonScope reveal={reveal}>
+    <SkeletonScope animation={animation} reveal={reveal}>
       <Box {...sx} testID={testID}>
         <SkeletonPlaceholder>{placeholder}</SkeletonPlaceholder>
         <SkeletonContent>{children}</SkeletonContent>

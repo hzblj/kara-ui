@@ -80,7 +80,8 @@ const meta = {
   component: Skeleton,
   parameters: {
     notes:
-      'One highlight sweeps across every bone on screen in a single slanted stream. Leave `w` unset and a bone fills ' +
+      'One highlight sweeps across every bone on screen in a single slanted stream, or with `animation="pulse"` ' +
+      'every bone dims and brightens in step. Leave `w` unset and a bone fills ' +
       'the row. `Skeleton.Text` lines are exactly as tall as the text they stand for. The hand-over stories reload on ' +
       'a tap: the skeleton shows at once, and the content always fades in through a soft blur. With Reduce Motion on, ' +
       'the bones hold still and the content replaces the skeleton at once.',
@@ -147,6 +148,29 @@ export const LoadingCard: Story = {
       <Skeleton aspectRatio={16 / 9} borderRadius="medium" />
     </Card>
   ),
+}
+
+const PulseDemo = () => {
+  const [isLoading, reload] = useSimulatedLoad()
+
+  return (
+    <Demo label="Reload" onPress={reload}>
+      <Card>
+        <Skeleton.Reveal animation="pulse" isLoading={isLoading} placeholder={<ProfileSkeleton />}>
+          <Profile />
+        </Skeleton.Reveal>
+      </Card>
+    </Demo>
+  )
+}
+
+export const Pulse: Story = {
+  parameters: {
+    notes:
+      '`animation="pulse"`: every bone dims to half and back once a second, all in step, as transitions.dev\'s ' +
+      'skeleton loader. On a `Skeleton.Scope` or `Skeleton.Reveal` it is the default for every bone below.',
+  },
+  render: () => <PulseDemo />,
 }
 
 const RevealDemo = () => {
