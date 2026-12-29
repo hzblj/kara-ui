@@ -5,7 +5,7 @@ import type {View} from 'react-native'
 import {Box} from '../box'
 import {type ShimmerFrame, shimmerHighlight} from './shimmer'
 import type {SkeletonProps, SkeletonTone} from './skeleton.types'
-import {SkeletonPauseContext} from './skeleton-context'
+import {SkeletonLeavingContext, SkeletonPauseContext} from './skeleton-context'
 import {SkeletonShimmer} from './skeleton-shimmer'
 
 const FILLS = {
@@ -17,7 +17,7 @@ const FILLS = {
 /**
  * A static fill, with nothing animating but its highlight. The highlight mounts once the bone knows where it is in the
  * window, and only while it may move: no `isPaused`, no paused `Skeleton.Pause` above, motion not reduced. Mounting it
- * again takes the stream's phase again.
+ * again takes the stream's phase again. It fades away when the skeleton around it starts to leave.
  */
 export const SkeletonBone = memo(
   ({
@@ -34,6 +34,7 @@ export const SkeletonBone = memo(
     const theme = useAppTheme()
     const reduced = useReducedMotion()
     const isPausedAbove = useContext(SkeletonPauseContext)
+    const isLeaving = useContext(SkeletonLeavingContext)
     const ref = useRef<View>(null)
     const [frame, setFrame] = useState<ShimmerFrame | null>(null)
     const isAnimated = !isPaused && !isPausedAbove && !reduced
@@ -59,7 +60,9 @@ export const SkeletonBone = memo(
         w={w}
         wide={isWide}
       >
-        {isAnimated && frame ? <SkeletonShimmer frame={frame} highlight={shimmerHighlight(theme, tone)} /> : null}
+        {isAnimated && frame ? (
+          <SkeletonShimmer frame={frame} highlight={shimmerHighlight(theme, tone)} isLeaving={isLeaving} />
+        ) : null}
         {children}
       </Box>
     )

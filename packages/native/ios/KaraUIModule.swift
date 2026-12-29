@@ -52,6 +52,7 @@ public class KaraUIModule: Module {
     NavigationItemSubtitleView.definition()
     RangeSliderView.definition()
     RangeSliderSelection.definition()
+    RevealBlurView.definition()
     RollingNumberView.definition()
     RollingTextView.definition()
     ScrollEdgeContainerView.definition()

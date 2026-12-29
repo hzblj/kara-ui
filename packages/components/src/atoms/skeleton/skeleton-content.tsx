@@ -1,19 +1,22 @@
 import type {ResponsiveViewSx} from '@hzblj/kara-sx'
-import {duration} from '@hzblj/kara-theme'
-import {type ReactNode, useEffect} from 'react'
-import {useAnimatedStyle, useSharedValue, withDelay, withTiming} from 'react-native-reanimated'
+import {duration, useReducedMotion} from '@hzblj/kara-theme'
+import type {ReactNode} from 'react'
 
 import {Box} from '../box'
 import type {SkeletonContentProps} from './skeleton.types'
+import {skeletonBlurs} from './skeleton-blur'
 import {
-  CROSSFADE,
-  cascade,
-  MAX_CASCADE_STEPS,
-  REVEAL_TIMING,
+  CONTENT_ARMED,
+  CONTENT_SHOWN,
+  cascadeStep,
+  contentArriving,
+  contentEntering,
   type SkeletonScopeState,
   useRequiredSkeletonScope,
   useRevealMode,
 } from './skeleton-context'
+
+const {ArrivingBlur} = skeletonBlurs
 
 /** Content mounted under a skeleton that waits for it: laid out, but taking no room and not seen. */
 const HIDDEN_STYLE = {left: 0, position: 'absolute', right: 0, top: 0} as const
@@ -28,42 +31,48 @@ type ContentBodyProps = {
 }
 
 /**
- * Mounted at the reveal, it fades in by `entering`. Mounted earlier, under a skeleton that waits for it, it stays hidden
- * and out of the flow, and fades in by its own opacity when the reveal starts. Mounted outside a reveal, it just shows.
+ * Mounted at the reveal, it fades in from its first frame. Mounted earlier, under a skeleton that waits for it, it
+ * stays hidden and out of the flow, and fades in when the reveal starts. Either way it waits a quarter of the reveal
+ * (plus its cascade step), and on Android it blurs into focus while it fades; the blur stays mounted only while the
+ * scope reveals, so a settled screen carries no extra view. Mounted outside a reveal, it just shows.
  */
 const ContentBody = ({children, enter, index, scope, sx, testID}: ContentBodyProps) => {
   const mode = useRevealMode(scope)
-  const opacity = useSharedValue(mode === 'armed' ? 0 : 1)
-  const fadeStyle = useAnimatedStyle(() => ({opacity: opacity.value}))
+  const reduced = useReducedMotion()
   const isShown = scope.isContentShown
-  const step = enter === 'cascade' ? Math.min(Math.max(Math.round(index), 0), MAX_CASCADE_STEPS) : 0
-
-  useEffect(() => {
-    if (mode !== 'armed' || !isShown) {
-      return
-    }
-
-    opacity.value = withDelay(step * duration.stagger, withTiming(1, REVEAL_TIMING))
-  }, [isShown, mode, opacity, step])
+  const step = enter === 'cascade' ? cascadeStep(index) : 0
+  const blur = scope.isRevealing && isShown ? <ArrivingBlur delay={step * duration.stagger} /> : null
 
   if (mode === 'armed') {
+    const shownStyle = reduced ? CONTENT_SHOWN : contentArriving(step)
+
     return (
       <Box
         {...sx}
+        animated
         aria-hidden={!isShown}
+        collapsable={false}
         pointerEvents={isShown ? 'auto' : 'none'}
-        style={isShown ? fadeStyle : [HIDDEN_STYLE, fadeStyle]}
+        style={isShown ? shownStyle : [HIDDEN_STYLE, CONTENT_ARMED]}
         testID={testID}
       >
         {children}
+        {blur}
       </Box>
     )
   }
 
-  const entering = mode === 'reveal' ? (enter === 'cascade' ? cascade(index) : CROSSFADE) : undefined
+  if (mode === 'reveal') {
+    return (
+      <Box {...sx} animated collapsable={false} style={contentEntering(step)} testID={testID}>
+        {children}
+        {blur}
+      </Box>
+    )
+  }
 
   return (
-    <Box {...sx} entering={entering} testID={testID}>
+    <Box {...sx} testID={testID}>
       {children}
     </Box>
   )

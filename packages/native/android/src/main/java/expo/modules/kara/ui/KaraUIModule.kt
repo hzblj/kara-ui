@@ -14,6 +14,7 @@ import expo.modules.kara.ui.navigationitemsearch.NavigationItemSearchView
 import expo.modules.kara.ui.rangeslider.RangeSliderRange
 import expo.modules.kara.ui.rangeslider.RangeSliderSelection
 import expo.modules.kara.ui.rangeslider.RangeSliderView
+import expo.modules.kara.ui.revealblur.RevealBlurView
 import expo.modules.kara.ui.ripple.RippleConfigurationView
 import expo.modules.kara.ui.rollingnumber.RollingNumberView
 import expo.modules.kara.ui.rollingtext.RollingTextView
@@ -93,6 +94,26 @@ class KaraUIModule : Module() {
       }
       Prop("saturation") { view: BackdropBlurView, saturation: Float? ->
         view.saturation = saturation ?: 1f
+      }
+    }
+
+    View(RevealBlurView::class) {
+      Prop("from") { view: RevealBlurView, from: Float? ->
+        view.from = (from ?: 0f).coerceAtLeast(0f)
+      }
+      Prop("to") { view: RevealBlurView, to: Float? ->
+        view.to = (to ?: 0f).coerceAtLeast(0f)
+      }
+      Prop("duration") { view: RevealBlurView, duration: Double? ->
+        view.duration = (duration ?: 400.0).toLong().coerceAtLeast(0L)
+      }
+      Prop("delay") { view: RevealBlurView, delay: Double? ->
+        view.delay = (delay ?: 0.0).toLong().coerceAtLeast(0L)
+      }
+      Prop("easing") { view: RevealBlurView, points: List<Float>? ->
+        if (points != null && points.size == 4) {
+          view.easing = points.toFloatArray()
+        }
       }
     }
 
