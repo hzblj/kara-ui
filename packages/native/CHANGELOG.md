@@ -1,5 +1,7 @@
 # @hzblj/kara-native
 
+## 0.33.1
+
 ## 0.33.0
 
 ### Minor Changes

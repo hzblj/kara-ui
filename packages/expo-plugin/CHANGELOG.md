@@ -1,5 +1,7 @@
 # @hzblj/kara-expo-plugin
 
+## 0.33.1
+
 ## 0.33.0
 
 ## 0.32.2
