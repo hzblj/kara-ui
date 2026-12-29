@@ -36,12 +36,24 @@ const leavingStyle = ({height, width, x, y}: LayoutRectangle): ViewStyle & typeo
  * alignment) fade with the bones and lay them out. There is no `exiting` on purpose: Reanimated drops a view's CSS
  * animations when React unmounts it, so a skeleton removed with an exit animation froze its shimmer mid-fade. It fades
  * by a CSS transition and unmounts once the reveal is over; outside the reveal it is plain opaque, with nothing
- * animated left on it. The iOS blur lies beside it, over the content too, never inside the view that fades.
+ * animated left on it. Loading again mid-reveal brings a new view, never the leaving one turned opaque: Android
+ * applies a dropped transition before React commits, so the old view came back over the content for the frames until
+ * the content's unmount landed. The iOS blur lies beside it, over the content too, never inside the view that fades.
  */
 export const SkeletonPlaceholder = ({children, isFilled: _isFilled, testID, ...sx}: SkeletonPlaceholderProps) => {
   const scope = useRequiredSkeletonScope('Skeleton.Placeholder')
   const [frame, setFrame] = useState<LayoutRectangle | null>(null)
+  const [generation, setGeneration] = useState(0)
   const {isLeaving} = scope
+  const [wasLeaving, setWasLeaving] = useState(isLeaving)
+
+  if (wasLeaving !== isLeaving) {
+    setWasLeaving(isLeaving)
+
+    if (!isLeaving) {
+      setGeneration(current => current + 1)
+    }
+  }
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -73,6 +85,7 @@ export const SkeletonPlaceholder = ({children, isFilled: _isFilled, testID, ...s
         animated
         aria-hidden
         collapsable={false}
+        key={generation}
         onLayout={handleLayout}
         pointerEvents="none"
         style={style}
