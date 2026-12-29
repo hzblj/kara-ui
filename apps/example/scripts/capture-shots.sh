@@ -19,9 +19,12 @@
 #   --only <id>[,<id>…]            just these shots
 #   --stills | --videos            one half of the work only
 #   --out <dir>                    ../website/public/media by default
+#   --ios-device <udid>            the simulator to shoot on; the first booted one by default
+#   --android-serial <serial>      the emulator to shoot on (`emulator-5556`); $ANDROID_SERIAL, else the first attached
 #
 # Requires: Metro (`yarn start`), a booted simulator and an attached emulator with the example installed on both, the
-# dev menu's welcome dismissed once on each, and Pillow, ffmpeg and — for the flows — Maestro.
+# dev menu's welcome dismissed once on each, and Pillow, ffmpeg and — for the flows — Maestro. With other simulators
+# booted or other emulators attached, name the ones to use: the default is whichever the system lists first.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,6 +40,8 @@ APPEARANCES="light dark"
 ONLY=""
 STILLS=1
 VIDEOS=1
+IOS_DEVICE=""
+ANDROID_DEVICE="${ANDROID_SERIAL:-}"
 
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -64,9 +69,17 @@ while [ $# -gt 0 ]; do
 		OUT_DIR="$2"
 		shift 2
 		;;
+	--ios-device)
+		IOS_DEVICE="$2"
+		shift 2
+		;;
+	--android-serial)
+		ANDROID_DEVICE="$2"
+		shift 2
+		;;
 	*)
 		echo "unknown option: $1" >&2
-		sed -n '15,21p' "$0" >&2
+		sed -n '15,23p' "$0" >&2
 		exit 2
 		;;
 	esac
@@ -110,9 +123,14 @@ curl -s -m 5 "${METRO}/status" | grep -q running || {
 }
 
 if has ios; then
-	SIM="$(xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | head -1)"
+	BOOTED="$(xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')"
+	SIM="${IOS_DEVICE:-$(echo "$BOOTED" | head -1)}"
 	[ -n "$SIM" ] || {
 		echo "no booted simulator — boot one, or run 'yarn ios'" >&2
+		exit 1
+	}
+	echo "$BOOTED" | grep -qx "$SIM" || {
+		echo "the simulator ${SIM} is not booted" >&2
 		exit 1
 	}
 	xcrun simctl get_app_container "$SIM" "$APP_ID" > /dev/null 2>&1 || {
@@ -122,9 +140,14 @@ if has ios; then
 fi
 
 if has android; then
-	EMULATOR="$(adb devices | awk '$2 == "device" {print $1; exit}')"
+	ATTACHED="$(adb devices | awk '$2 == "device" {print $1}')"
+	EMULATOR="${ANDROID_DEVICE:-$(echo "$ATTACHED" | head -1)}"
 	[ -n "$EMULATOR" ] || {
 		echo "no attached emulator — boot one, or run 'yarn android'" >&2
+		exit 1
+	}
+	echo "$ATTACHED" | grep -qx "$EMULATOR" || {
+		echo "the emulator ${EMULATOR} is not attached" >&2
 		exit 1
 	}
 	adb -s "$EMULATOR" shell pm path "$APP_ID" > /dev/null 2>&1 || {
@@ -331,7 +354,9 @@ capture_still() {
 }
 
 # Records two loops' worth and keeps exactly one, from after the scene has mounted: a timeline is periodic, so a cut one
-# loop long repeats without a seam wherever it starts. A loop under three seconds is kept twice over.
+# loop long repeats without a seam. A loop under three seconds is kept twice over. On a slow device the steps land a
+# little late and the recording repeats a few frames slower than the loop, so the cut starts where the picture matches
+# the one a loop later and holds still (`shots.py loopcut`), which leaves that difference in a pause, not mid-motion.
 capture_loop() {
 	local platform="$1" id="$2" frame="$3" loop_ms="$4" target="$5" fade_ms="${6:-0}"
 	local raw="${WORK}/loop.mp4" length warmup=3 recorded fade
@@ -347,11 +372,16 @@ capture_loop() {
 		clear_banner "$platform"
 		record_start "$platform" "$raw"
 		open_path "$platform" "$(path_for "$id" "" 1)"
-		sleep "$(python3 -c "print($warmup + $length + $fade + 1.5)")"
+		sleep "$(python3 -c "print($warmup + 2 * $length + $fade + 1.5)")"
 		record_stop "$platform" "$raw"
 		recorded="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$raw" 2> /dev/null || echo 0)"
 		if python3 -c "import sys; sys.exit(0 if float('${recorded:-0}' or 0) >= $warmup + $length + $fade else 1)" 2> /dev/null; then
-			encode "$raw" "$target" "$frame" "$warmup" "$length" "$fade"
+			local start="$warmup"
+			if python3 -c "import sys; sys.exit(0 if $fade == 0 else 1)"; then
+				start="$(python3 scripts/shots.py loopcut "$raw" "$length" "$warmup" \
+					"$(python3 -c "print(max($warmup, min($warmup + $length, ${recorded} - $length - 0.2)))")")"
+			fi
+			encode "$raw" "$target" "$frame" "$start" "$length" "$fade"
 			break
 		fi
 		echo "    ${platform}/${id}: the recording came back ${recorded:-empty}s long (attempt ${attempt})" >&2
