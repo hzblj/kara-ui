@@ -9,11 +9,16 @@ type NativeScrollEdgeContainerProps = {
   children: ReactNode
   effect: ScrollEdgeEffect
   isContentScrollView: boolean
+  isTopContentScrollView: boolean
   isTopEdgeEffectHidden: boolean
   scrollableKey: string
   style?: StyleProp<ViewStyle>
   testID?: string
   topBarHeight: number
+  topBarOverhang: number
+  topBarOverhangEffect: ScrollEdgeEffect
+  topBarOverhangStart?: number
+  topEffect: ScrollEdgeEffect
 }
 
 type NativeScrollEdgeScrollableProps = {
@@ -51,7 +56,9 @@ let scrollableMountCount = 0
  * A top inset a few ten-thousandths of a point off for every new scroll child. React Native 0.86's `prepareForRecycle`
  * zeroes a recycled `UIScrollView`'s `contentInset` but keeps the old props, so a scroll view remounted with the same
  * inset (a filter change remounting a list by `key`) never got it back and started under the top bar. Fixed upstream in
- * facebook/react-native#57494; drop the nudge once a release carries it.
+ * facebook/react-native#57494; drop the nudge once a release carries it. `insetNudge={false}` skips it for the
+ * navigation bar's content scroll view: `UIScrollView` rounds its offset to pixels, so with a fractional inset the
+ * offset never equals the negative inset, and the bar never saw the list at its top to expand its large title again.
  */
 const nextInsetNudge = (_scrollableKey: Key | null) => {
   scrollableMountCount = (scrollableMountCount + 1) % INSET_NUDGE_STEPS
@@ -71,6 +78,9 @@ const nextInsetNudge = (_scrollableKey: Key | null) => {
  *
  * With `navigationBarInset` the native side adds the navigation bar to the top bar itself, exactly and in the bar's own
  * frame, and the bar's layout is never sent back from JS: `initialTopBarHeight` stays the inset React Native knows.
+ *
+ * `topBarOverhang` grows the top bar's edge effect below the bar once the content passes `topBarOverhangStart`, watched
+ * natively: driven from React, the fog grew a few frames late and the strip under the bar flashed white.
  */
 export const ScrollEdgeContainer = ({
   automaticInsets = true,
@@ -80,11 +90,17 @@ export const ScrollEdgeContainer = ({
   effect = 'soft',
   initialBottomBarHeight = 0,
   initialTopBarHeight = 0,
+  insetNudge: hasInsetNudge = true,
   navigationBarInset = false,
   style,
   testID,
   topBar,
+  topBarOverhang = 0,
+  topBarOverhangEffect = 'soft',
+  topBarOverhangStart,
+  topContentScrollView = false,
   topEdgeEffectHidden = false,
+  topEffect,
 }: ScrollEdgeContainerProps) => {
   const [topBarHeight, setTopBarHeight] = useState(initialTopBarHeight)
   const [bottomBarHeight, setBottomBarHeight] = useState(initialBottomBarHeight)
@@ -106,7 +122,7 @@ export const ScrollEdgeContainer = ({
 
   const {contentInset, scrollIndicatorInsets} = children.props
   const scrollableKey = children.key
-  const insetNudge = useMemo(() => nextInsetNudge(scrollableKey), [scrollableKey])
+  const insetNudge = useMemo(() => (hasInsetNudge ? nextInsetNudge(scrollableKey) : 0), [hasInsetNudge, scrollableKey])
   const scrollInsetExtra = automaticInsets ? (contentInset?.top ?? 0) + insetNudge : undefined
 
   const scrollable = useMemo(() => {
@@ -153,11 +169,16 @@ export const ScrollEdgeContainer = ({
       bottomBarHeight={bottomBarHeight}
       effect={effect}
       isContentScrollView={contentScrollView}
+      isTopContentScrollView={topContentScrollView}
       isTopEdgeEffectHidden={topEdgeEffectHidden}
       scrollableKey={scrollableKey === null ? '' : String(scrollableKey)}
       style={style}
       testID={testID}
       topBarHeight={topBarHeight}
+      topBarOverhang={topBarOverhang}
+      topBarOverhangEffect={topBarOverhangEffect}
+      topBarOverhangStart={topBarOverhangStart}
+      topEffect={topEffect ?? effect}
     >
       <NativeScrollEdgeScrollable style={styles.scrollable}>{scrollable}</NativeScrollEdgeScrollable>
       <View collapsable={false} onLayout={onTopBarLayout} pointerEvents="box-none" style={styles.bar}>

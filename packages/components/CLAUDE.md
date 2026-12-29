@@ -348,6 +348,16 @@ the screen and shifts it under the bar in the bar's own call, for native control
 natively, unrounded, for a list with `contentInsetAdjustmentBehavior="never"` under the header: its top bar holds only
 what sits under the header, and `initialTopBarHeight` is the expanded header (`useSearchHeaderInset()`: the bar inset
 plus the 54pt stacked search bar, 0 on Android) plus that bar, never less, since the list is placed at its top natively.
+The header finds no scroll view inside the container's SwiftUI host, so such a list also takes `topContentScrollView`
+(the bar collapses its large title and hides its search with it) and `insetNudge={false}` (with the fractional
+recycling nudge in its inset, the offset never equals the negative inset and the bar never expanded again).
+
+**`ScrollEdgeContainer`'s `topBarOverhang` is for a title pinned under the top bar.** Content inside the scroll view
+blurs under the bar's fog, so a pinned title is drawn by the top bar itself, absolutely placed below its own height (the
+measured bar ignores it), and `topBarOverhang` stretches the fog under it once the list has scrolled past
+`topBarOverhangStart`, natively, in the scroll's own frame; `topBarOverhangEffect="hard"` draws the system line under it.
+Driven from React the fog grew a few frames late and the strip flashed white. `topEffect` styles the top edge apart from
+`effect` (a `hard` top under a row of pills). All iOS 26 only; Android ignores them.
 
 ## Icons
 
