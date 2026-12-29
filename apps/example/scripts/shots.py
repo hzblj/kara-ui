@@ -8,6 +8,9 @@
       Crops the frame out of a device screenshot, converts it to sRGB and writes the website's WebP.
   shots.py settled <a.png> <b.png>
       Exit 0 when two screenshots are the same screen at rest, 1 when something still moved between them.
+  shots.py loopcut <raw.mp4> <length s> <earliest s> <latest s>
+      Where to start a cut one loop long so it repeats without a jump: a start in the given range whose frame matches
+      the frame one loop later, preferring a moment that holds still.
   shots.py check <media dir>
       Lists every capture that is missing or broken — a still that is missing, blank or the same picture as another
       shot's, or a recording shorter than a second — as `platform appearance id what`, and exits 1 when there is any.
@@ -170,6 +173,36 @@ def motion(video: Path, lead: float, tail: float) -> tuple[float, float]:
     return start, end - start
 
 
+def loop_cut(video: Path, length: float, earliest: float, latest: float) -> float:
+    """
+    Where a cut `length` seconds long should start so that its last frame runs on into its first: the start between
+    `earliest` and `latest` whose frame best matches the frame one loop later, and of those the one that holds stillest.
+    A timeline's steps land a little late on a slow device, so the recording repeats a few frames slower than its loop;
+    cut where the picture holds still, that difference only shortens a pause instead of skipping part of a motion.
+    """
+    fps, width, height = 30, 72, 54
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={fps},scale={width}:{height},format=gray",
+         "-f", "rawvideo", "-"],
+        capture_output=True,
+    ).stdout
+    size = width * height
+    frames = [raw[index:index + size] for index in range(0, len(raw) - size + 1, size)]
+    loop = round(length * fps)
+
+    def difference(a: int, b: int) -> float:
+        return sum(abs(x - y) for x, y in zip(frames[a], frames[b])) / size
+
+    best, best_score = earliest, float("inf")
+    for start in range(round(earliest * fps), round(latest * fps) + 1):
+        if start + loop + 1 >= len(frames):
+            break
+        score = difference(start, start + loop) + difference(start, start + 1) / 2
+        if score < best_score - 0.01:
+            best, best_score = start / fps, score
+    return best
+
+
 def check(media: Path) -> bool:
     shots = json.loads(SHOTS.read_text())
     problems = []
@@ -240,6 +273,12 @@ def main() -> None:
     moves.add_argument("--lead", type=float, default=0.8)
     moves.add_argument("--tail", type=float, default=1.0)
 
+    cut = commands.add_parser("loopcut")
+    cut.add_argument("video", type=Path)
+    cut.add_argument("length", type=float)
+    cut.add_argument("earliest", type=float)
+    cut.add_argument("latest", type=float)
+
     bar = commands.add_parser("banner")
     bar.add_argument("shot", type=Path)
 
@@ -256,6 +295,8 @@ def main() -> None:
     elif args.command == "motion":
         start, length = motion(args.video, args.lead, args.tail)
         print(f"{start:.2f} {length:.2f}")
+    elif args.command == "loopcut":
+        print(f"{loop_cut(args.video, args.length, args.earliest, args.latest):.3f}")
     elif args.command == "banner":
         sys.exit(0 if banner(args.shot) else 1)
     elif args.command == "blank":
