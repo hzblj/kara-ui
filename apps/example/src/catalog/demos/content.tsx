@@ -19,6 +19,8 @@ import {
   Pressable,
   RnIcon,
   RnText,
+  RollingNumber,
+  RollingText,
   Surface,
   Switch,
   Text,
@@ -101,6 +103,77 @@ const TextDemo = () => (
     </Section>
   </>
 )
+
+const PAIR_PRICE = 12990
+
+const FULL_PRICE = 15990
+
+const pounds = (pence: number) => `£${(pence / 100).toFixed(2)}`
+
+const RollingTextDemo = () => {
+  const [pairs, setPairs] = useState(1)
+  const total = pairs * PAIR_PRICE
+  const full = pairs * FULL_PRICE
+
+  return (
+    <Section
+      caption="Add or take away a pair: each total rolls up or down, digit by digit, and the struck-through one rolls with it. The first value shows at once."
+      title="A total that changes"
+    >
+      <Box bg="surface.primary" borderRadius="large" gap="s12" p="s16">
+        <Box align="center" flexDirection="row" justify="space-between">
+          <RnText variant="headline">{`Air Max 90 · ${pairs} ${pairs === 1 ? 'pair' : 'pairs'}`}</RnText>
+          <Box align="flex-end">
+            <RollingText color="content.tertiary" strikethrough text={pounds(full)} value={full} variant="footnote" />
+            <RollingText text={pounds(total)} value={total} variant="headingS" />
+          </Box>
+        </Box>
+        <Island>
+          <HStack spacing="s12" wide>
+            <Button
+              disabled={pairs === 1}
+              label="Remove a pair"
+              onPress={() => setPairs(current => Math.max(1, current - 1))}
+              variant="secondary"
+              wide
+            />
+            <Button label="Add a pair" onPress={() => setPairs(current => current + 1)} variant="secondary" wide />
+          </HStack>
+        </Island>
+      </Box>
+    </Section>
+  )
+}
+
+const RollingNumberDemo = () => {
+  const [round, setRound] = useState(0)
+  const [score, setScore] = useState(1280)
+
+  const playAgain = () => {
+    setScore(1280)
+    setRound(current => current + 1)
+  }
+
+  return (
+    <Section
+      caption="It counts up from countFrom when it mounts and on from the number on screen when value changes. The ones digit never moves."
+      title="A score"
+    >
+      <Box align="center" bg="surface.primary" borderRadius="large" gap="s16" p="s24">
+        <RnText color="content.secondary" variant="footnoteMedium">
+          Your score
+        </RnText>
+        <RollingNumber countDuration={1200} countFrom={0} key={round} value={score} variant="displayL" />
+        <Island>
+          <HStack spacing="s12" wide>
+            <Button label="Bonus +250" onPress={() => setScore(current => current + 250)} variant="secondary" wide />
+            <Button label="Play again" onPress={playAgain} variant="secondary" wide />
+          </HStack>
+        </Island>
+      </Box>
+    </Section>
+  )
+}
 
 const LabelDemo = () => (
   <Section>
@@ -339,6 +412,22 @@ export const CONTENT: CatalogEntry[] = [
     id: 'text',
     name: 'Text',
     summary: 'Text in the type scale, coloured by token.',
+    tags: NATIVE,
+  },
+  {
+    code: '<RollingText text={formatPrice(total)} value={total} variant="headingS" />',
+    Demo: RollingTextDemo,
+    id: 'rolling-text',
+    name: 'RollingText',
+    summary: 'A price or a total whose digits roll to the next value.',
+    tags: NATIVE,
+  },
+  {
+    code: '<RollingNumber countDuration={1200} countFrom={0} value={score} variant="displayL" />',
+    Demo: RollingNumberDemo,
+    id: 'rolling-number',
+    name: 'RollingNumber',
+    summary: 'A whole number that counts up to its value.',
     tags: NATIVE,
   },
   {

@@ -15,6 +15,8 @@ import expo.modules.kara.ui.rangeslider.RangeSliderRange
 import expo.modules.kara.ui.rangeslider.RangeSliderSelection
 import expo.modules.kara.ui.rangeslider.RangeSliderView
 import expo.modules.kara.ui.ripple.RippleConfigurationView
+import expo.modules.kara.ui.rollingnumber.RollingNumberView
+import expo.modules.kara.ui.rollingtext.RollingTextView
 import expo.modules.kara.ui.searchfield.SearchFieldView
 import expo.modules.kara.ui.searchfield.SearchVoiceSizes
 import expo.modules.kara.ui.swipe.SwipeActionsBoxView
@@ -48,6 +50,10 @@ class KaraUIModule : Module() {
     View(NativeImageView::class)
 
     View(AnimatedTextView::class)
+
+    View(RollingTextView::class)
+
+    View(RollingNumberView::class)
 
     View(FloatingActionButtonMenuView::class)
 

@@ -9,8 +9,9 @@ and `@hzblj/kara-native` — through their entry points only.
 
 | Path | What it is |
 | --- | --- |
-| `src/atoms/` | Primitives: Box, Text, Button, TextField, Switch, Checkbox, Slider, RangeSlider, Picker, Icon, Image, the stacks (`VStack`/`HStack`/`ZStack`), Divider, Spacer, Surface, Card, Badge, Progress, Fab, Island, List, ScrollView. |
+| `src/atoms/` | Primitives: Box, Text, Button, TextField, Switch, Checkbox, Slider, RangeSlider, Picker, Icon, Image, the stacks (`VStack`/`HStack`/`ZStack`), Divider, Spacer, Surface, Card, Badge, Progress, Fab, Island, List, ScrollView, RollingText, RollingNumber. |
 | `src/atoms/skeleton/` | `Skeleton` and its hand-over pieces, timed by `useSkeletonReveal` and carried by `Skeleton.Scope` (a provider, no view); only the compound, the hook and the types are exported. The shimmer is one 20° band stream over the screen: each bone places a strip of bands from its `measureInWindow` frame and takes its phase from a shared clock (`shimmer.ts`, 150 ms grace, the band entering top left). A band is the tinted, stretched 256 × 1 `skeleton-band.png` (never a gradient view: a main-thread bitmap per bone on iOS), moved by a Reanimated CSS animation on `translateX` only. A skeleton shows at once and every hand-over is a crossfade (`fast`, `inOut`); a leaving placeholder goes absolute at its last frame, never `exiting` (CSS animations freeze on unmount). `Skeleton.Slot` copies lie on an opaque plate (scope `surface`, the sheet's colour through `hooks/sheet-surface.ts`, `surface.base`) and are created during render, never in a layout effect; its morph is `medium` `smoothOut`. |
+| `src/atoms/native-text/` | `NativeTextFrame` and `useRollingStyle`: a native text laid over an invisible `RnText`, behind `RollingText` and `RollingNumber`. Internal: not in `atoms/index.ts`. |
 | `src/atoms/stagger/` | `Stagger`: a `Box` whose children arrive one after another. Only the children new in a render take turns (a first batch, the next page), a single one added later arrives at once. A motion component child is cloned with the props, any other is wrapped in a `Box`. |
 | `src/atoms/rn-*` | The React Native tier — `RnView`, `RnText`, `RnIcon`, `RnScrollView`, `RnFlatList`, `RnSectionList`. Plain RN views with the same `sx` surface, for rows that host native views. |
 | `src/atoms/glass-view/` | A React Native-tier atom over the native module: iOS 26 Liquid Glass around RN children (a translucent capsule elsewhere). |
@@ -20,7 +21,7 @@ and `@hzblj/kara-native` — through their entry points only.
 | `src/organisms/header/` | The `/header` entry, apart from `organisms/index.ts`: a native stack screen's header for React Navigation and Expo Router alike — `useHeader` / `useHeaderOptions` (titles, search and actions on both sides), `useHeroHeader`, `useHeaderSearch`, `useStackScreenOptions` and its presets, `HeaderInset`, `HeaderAnchor`, `useHeaderBarInset`, `useSearchHeaderInset`, `useHeaderScrollToTop`. Not in the main entry, which must not need `react-native-screens`. |
 | `src/templates/screen/` | `Screen` — the full-bleed native host every screen starts with. |
 | `src/hooks/` | Internal hooks. `compose-host.tsx`: `ComposeHost`, the host of every Compose tree kara draws on Android (import it only from `.android` files): the theme's appearance and Material seed, and `RippleConfiguration` with `fill.ripple`, so a Compose ripple matches the React Native ones (`Pressable`, `RnListItem`, the context menu trigger), which take the same token; a Compose `CompositionLocal` cannot be set once for the app, every host is its own composition. `host-context.tsx`: `HostBoundary` + `useHostGuard` (dev warning when a native atom renders outside `Screen`/`Island`) and `useInsideHost` (whether one already encloses it, for the atoms that otherwise bring their own). `use-refresh-state.ts`: SwiftUI's promise-driven `refreshable` and Compose's controlled `PullToRefreshBox` as one async `onRefresh`. `use-stack-modifiers.ts`: the Compose stacks' modifier order. `sheet-surface.ts`: the colour of the `Sheet` a view sits in (`undefined` over iOS's system background), which a skeleton's fading copy lies on. |
-| `src/utils/` | Internal helpers. `ripple-clip.ts` (`splitForRipple`), `tap-modifiers.ts` (a SwiftUI stack's `onPress` over its whole frame), `story-decorators.tsx` (`insideIsland` / `insideIslandOfHeight`, the host a story mounts its subject in; never published). |
+| `src/utils/` | Internal helpers. `rn-line-height.ts` (`rnLineHeight`, the line height `RnText` sets, shared with the native texts laid over one), `ripple-clip.ts` (`splitForRipple`), `tap-modifiers.ts` (a SwiftUI stack's `onPress` over its whole frame), `story-decorators.tsx` (`insideIsland` / `insideIslandOfHeight`, the host a story mounts its subject in; never published). |
 
 Nothing loose sits in `src/` besides `index.ts`: a component goes into its tier, a hook shared by several into
 `hooks/`, a plain function into `utils/`. A helper only one component uses stays in that component's folder.
@@ -58,6 +59,17 @@ nested in another breaks the outer one: on Android it is a real view beside the 
 horizontal `LinearLayout` that measures the `ComposeView` in the width the nested host leaves (none, for a full-width
 one), and on iOS it gets no height in the outer stack. A new atom of this kind does the same.
 
+**A native text in React Native layout is laid over an `RnText`.** `RollingText` and `RollingNumber` draw SwiftUI and
+Compose text, which React Native cannot measure in the first frame (a host matching its Compose content learns its size
+only after Compose has laid it out). `NativeTextFrame` (`atoms/native-text/`) lays out an invisible `RnText` of the same
+string, or of the widest number it shows, in tabular figures, and lays a host of its own over it (`absoluteFill`, no
+touches). The native view draws at that frame's top trailing corner in the same face, size and line box:
+`useRollingStyle` sends points already grown by the font scale on iOS and sp on Android, with the line height `RnText`
+itself sets (`utils/rn-line-height.ts`), so a change to `RnText`'s line box moves both. The outer box carries the `sx`
+(`align` defaults to `flex-start`, so the frame hugs the text) and the accessibility label, the native view none; inside
+a host the whole frame goes in through `RNHostView`. Motion follows `useReducedMotion` through the views' `animated`
+prop and rolls on the `snappy` spring.
+
 **No raw style values.** Components take `sx` props resolved by `@hzblj/kara-sx` against `@hzblj/kara-theme`.
 A component that owns its own `style` prop uses `useSplitSx` instead of the `sx()` wrapper.
 
@@ -88,7 +100,8 @@ button/
 `decorators: [insideIsland]` from `utils/story-decorators.tsx`; `insideIslandOfHeight(n)` is for a
 subtree containing `RnView`, and for native views with no intrinsic height (`ScrollView`, `Pager`).
 The React Native tier — `Box`, the `Rn*` atoms, `Chip`, `Avatar`, `Skeleton`, `Snackbar`,
-`SearchBar`, `SegmentedControl`, `RangeSlider`, `Picker`, `DatePicker`, the lists — takes **no** decorator.
+`SearchBar`, `SegmentedControl`, `RangeSlider`, `Picker`, `DatePicker`, `RollingText`, `RollingNumber`, the lists — takes
+**no** decorator.
 
 **`templates/` has no stories, by design.** `Screen` is full-bleed and owns the viewport, so a story
 frame would show nothing it can vary — and `main.ts` lists the tiers one by one to keep it that way.

@@ -19,7 +19,8 @@ The `KaraUI` native module of [Kara UI](https://www.kara.janblazej.dev), a nativ
 ## What's inside
 
 - **An Expo module in Swift and Kotlin**, for what `@expo/ui` does not cover: Liquid Glass, the scroll edge effect, a
-  context menu with a preview, tooltips, the navigation bar, swipe actions, the zoom transition and native icons.
+  context menu with a preview, tooltips, the navigation bar, swipe actions, rolling numbers, the zoom transition and
+  native icons.
 - **SwiftUI and Compose modifiers** registered into `@expo/ui`.
 - **Raw bindings**: the `/swift-ui` and `/jetpack-compose` entries, for building your own components.
 

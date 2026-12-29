@@ -18,6 +18,8 @@ import {
   Pressable,
   RnIcon,
   RnText,
+  RollingNumber,
+  RollingText,
   Spacer,
   Surface,
   Switch,
@@ -161,6 +163,47 @@ const CardScene: Scene = () => (
   </Island>
 )
 
+const PAIRS = [1, 2, 3]
+
+const PAIR_PRICE = 12990
+
+const pounds = (pence: number) => `£${(pence / 100).toFixed(2)}`
+
+/** One, two, three pairs and back to one: the total rolls up twice, then down. */
+const RollingTextScene: Scene = ({step}) => {
+  const pairs = PAIRS[step] ?? 1
+  const total = pairs * PAIR_PRICE
+
+  return (
+    <Box bg="surface.primary" borderRadius="large" gap="s8" p="s20">
+      <Box align="center" flexDirection="row" justify="space-between">
+        <RnText variant="headline">Air Max 90 · EU 42</RnText>
+        <RnText color="content.secondary" monospacedDigit variant="body">
+          {`× ${pairs}`}
+        </RnText>
+      </Box>
+      <Box align="center" flexDirection="row" justify="space-between">
+        <RnText color="content.secondary" variant="body">
+          Total
+        </RnText>
+        <RollingText text={pounds(total)} value={total} variant="headingM" />
+      </Box>
+    </Box>
+  )
+}
+
+const SCORES = [1280, 1530]
+
+/** A bonus counted on and taken back, so the loop ends where it started. */
+const RollingNumberScene: Scene = ({step}) => (
+  <Box align="center" bg="surface.primary" borderRadius="large" gap="s8" p="s24">
+    <RnText color="content.secondary" variant="footnoteMedium">
+      Your score
+    </RnText>
+    <RollingNumber countDuration={800} value={SCORES[step] ?? 1280} variant="displayL" />
+  </Box>
+)
+
 const SurfaceScene: Scene = () => (
   <Island>
     <VStack spacing="s12" wide>
@@ -240,6 +283,8 @@ export const CONTENT_SCENES = {
   image: ImageScene,
   label: LabelScene,
   'labeled-content': LabeledContentScene,
+  'rolling-number': RollingNumberScene,
+  'rolling-text': RollingTextScene,
   surface: SurfaceScene,
   text: TextScene,
 }
