@@ -50,7 +50,7 @@ export const introduction: Guide = {
       <Hero id="introduction" kicker="Getting started" title="Native UI for Expo">
         <P>
           {
-            'kara is a design system for Expo made of **real SwiftUI and Jetpack Compose views**: [@expo/ui](https://docs.expo.dev/versions/latest/sdk/ui/)’s, and kara’s own native components where @expo/ui has none (swipe actions, blur materials, a tintable segmented control, navigation bars, a zoom transition). Over both sits the **sx engine**, one token-typed styling surface that resolves into SwiftUI modifiers, Compose modifiers or React Native styles, so every component takes the same spacing, colours, radii and type, and the whole set reads as one design system on iOS and Android. The platform’s colours and typeface by default; yours through the theme.'
+            'kara is a design system for Expo made of **real SwiftUI and Jetpack Compose views**: [@expo/ui](https://docs.expo.dev/versions/latest/sdk/ui/)’s, and kara’s own native components where @expo/ui has none (swipe actions, blur materials, a tintable segmented control, a range slider, navigation bars, a zoom transition). Over both sits the **sx engine**, one token-typed styling surface that resolves into SwiftUI modifiers, Compose modifiers or React Native styles, so every component takes the same spacing, colours, radii and type, and the whole set reads as one design system on iOS and Android. The platform’s colours and typeface by default; yours through the theme.'
           }
         </P>
       </Hero>

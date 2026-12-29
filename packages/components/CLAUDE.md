@@ -9,7 +9,7 @@ and `@hzblj/kara-native` — through their entry points only.
 
 | Path | What it is |
 | --- | --- |
-| `src/atoms/` | Primitives: Box, Text, Button, TextField, Switch, Checkbox, Slider, Picker, Icon, Image, the stacks (`VStack`/`HStack`/`ZStack`), Divider, Spacer, Surface, Card, Badge, Progress, Fab, Island, List, ScrollView. |
+| `src/atoms/` | Primitives: Box, Text, Button, TextField, Switch, Checkbox, Slider, RangeSlider, Picker, Icon, Image, the stacks (`VStack`/`HStack`/`ZStack`), Divider, Spacer, Surface, Card, Badge, Progress, Fab, Island, List, ScrollView. |
 | `src/atoms/skeleton/` | `Skeleton` and its hand-over pieces, timed by `useSkeletonReveal` and carried by `Skeleton.Scope` (a provider, no view); only the compound, the hook and the types are exported. The shimmer is one 20° band stream over the screen: each bone places a strip of bands from its `measureInWindow` frame and takes its phase from a shared clock (`shimmer.ts`, 150 ms grace, the band entering top left). A band is the tinted, stretched 256 × 1 `skeleton-band.png` (never a gradient view: a main-thread bitmap per bone on iOS), moved by a Reanimated CSS animation on `translateX` only. A skeleton shows at once and every hand-over is a crossfade (`fast`, `inOut`); a leaving placeholder goes absolute at its last frame, never `exiting` (CSS animations freeze on unmount). `Skeleton.Slot` copies lie on an opaque plate (scope `surface`, the sheet's colour through `hooks/sheet-surface.ts`, `surface.base`) and are created during render, never in a layout effect; its morph is `medium` `smoothOut`. |
 | `src/atoms/stagger/` | `Stagger`: a `Box` whose children arrive one after another. Only the children new in a render take turns (a first batch, the next page), a single one added later arrives at once. A motion component child is cloned with the props, any other is wrapped in a `Box`. |
 | `src/atoms/rn-*` | The React Native tier — `RnView`, `RnText`, `RnIcon`, `RnScrollView`, `RnFlatList`, `RnSectionList`. Plain RN views with the same `sx` surface, for rows that host native views. |
@@ -50,9 +50,10 @@ Android configs separately); a mismatch surfaces in `contract.check.ts`.
 **Native atoms need a host.** They only render inside `<Screen>` or `<Island>`.
 
 **An atom that drops into React Native layout joins a host it finds itself in.** `Picker`, `SegmentedControl`,
-`ActivityIndicator` and `DatePicker` work without a `Screen` or `Island`, so each brings its own host or is a plain
-React Native view. Each asks `useInsideHost()` and, inside one, renders straight into that host; a React Native view
-(iOS's `SegmentedControl` and `ActivityIndicator`, Android's `DatePicker` field) goes in through `RNHostView`. A host
+`RangeSlider`, `ActivityIndicator` and `DatePicker` work without a `Screen` or `Island`, so each brings its own host or
+is a plain React Native view. Each asks `useInsideHost()` and, inside one, renders straight into that host; a React
+Native view (iOS's `SegmentedControl`, `RangeSlider` and `ActivityIndicator`, Android's `DatePicker` field) goes in
+through `RNHostView`. A host
 nested in another breaks the outer one: on Android it is a real view beside the outer host's `ComposeView`, in a
 horizontal `LinearLayout` that measures the `ComposeView` in the width the nested host leaves (none, for a full-width
 one), and on iOS it gets no height in the outer stack. A new atom of this kind does the same.
@@ -87,7 +88,7 @@ button/
 `decorators: [insideIsland]` from `utils/story-decorators.tsx`; `insideIslandOfHeight(n)` is for a
 subtree containing `RnView`, and for native views with no intrinsic height (`ScrollView`, `Pager`).
 The React Native tier — `Box`, the `Rn*` atoms, `Chip`, `Avatar`, `Skeleton`, `Snackbar`,
-`SearchBar`, `SegmentedControl`, `Picker`, `DatePicker`, the lists — takes **no** decorator.
+`SearchBar`, `SegmentedControl`, `RangeSlider`, `Picker`, `DatePicker`, the lists — takes **no** decorator.
 
 **`templates/` has no stories, by design.** `Screen` is full-bleed and owns the viewport, so a story
 frame would show nothing it can vary — and `main.ts` lists the tiers one by one to keep it that way.
@@ -103,6 +104,11 @@ required, `args` carries `children: null` purely to satisfy the type.
 
 **A controlled component writes its value back through `useArgs`**, not local state — that is what
 keeps the Controls panel showing what is actually on screen.
+
+**`RangeSlider` is controlled over a shared object.** kara-native's `RangeSliderSelection` holds the values and moves
+the thumbs without a render; `use-range-slider-sync.ts` writes `value` into it only when it says something new: never
+while a thumb is held, never back to a value the slider reported itself on its way (a parent's render behind the drag),
+and once more after the release, so a parent that clamps or rejects still wins.
 
 **Divergence goes in `parameters.notes`.** A platform's own implementation (`ColorPicker` on Android), SwiftUI-only
 props (`buttonStyle`, `controlSize`), Android-only ones (`pageSpacing`) — the notes tab is where a
@@ -186,7 +192,8 @@ animation kara drives (`Collapsible`'s turn, `Stepper`'s `numericText`) reads th
 **A component plays a haptic only where the platform's own control would and ours does not.** Compose's Material
 controls play none, so on Android `Switch` plays `toggleOn`/`toggleOff`, a stepped `Slider` ticks at every stop,
 `SegmentedControl` plays `selection` for a new segment and `ContextMenu` its long press. On iOS `UISwitch` has none,
-and iOS 26's slider and segmented control play their own — adding one would double it. Every component haptic goes
+and iOS 26's slider and segmented control play their own — adding one would double it. `RangeSlider` plays none on
+either platform: iOS's thumbs are continuous `UISlider`s, and a range of thousands of stops would buzz on Android. Every component haptic goes
 through `haptics` from `@hzblj/expo-rich-haptics` (a package of its own, in its own repo, and a dependency here), so
 `haptics.setEnabled(false)` silences it too; a `Pressable` with `haptic` prepares it on press-in. kara no longer
 exports `haptics`, `useHapticFeedback` or the `Haptic` type: an app imports them from that package.

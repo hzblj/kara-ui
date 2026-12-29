@@ -338,6 +338,43 @@ export const COMPONENTS: ComponentDoc[] = [
     types: ['SliderProps'],
   },
   {
+    code: `<RangeSlider
+  max={500}
+  min={0}
+  onValueChange={setPrice}
+  onValueChangeEnd={applyFilter}
+  step={10}
+  value={price}
+/>`,
+    examples: [
+      {
+        code: '<RangeSlider fractionDigits={2} onValueChange={setRange} value={range} />',
+        title: 'Continuous, rounded to two digits',
+      },
+      {
+        code: '<RangeSlider max={48} min={35} minimumDistance={1} onValueChange={setSizes} step={0.5} value={sizes} />',
+        title: 'Thumbs kept apart',
+      },
+    ],
+    exports: ['RangeSlider'],
+    group: 'selection',
+    host: 'self',
+    id: 'range-slider',
+    name: 'RangeSlider',
+    notes: [
+      'iOS draws two system thumbs (Liquid Glass on iOS 26) over kara’s own track, since neither UIKit nor SwiftUI has a range slider; Android is Material 3’s `RangeSlider`.',
+      'It needs no `Screen` or `Island`, and joins one it sits in. It takes the width it is given.',
+      'While a thumb is held it ignores `value`, and a late `value` it reported itself does not pull it back, so fields or chips can drive it without fighting the finger.',
+      'Values snap to `step` and round to its digits (`fractionDigits` overrides that), so a range of thousands reports exact numbers. `step` is never drawn as ticks.',
+      '`onValueChangeEnd` fires once when the finger lifts: apply a filter there.',
+      '`lowerAccessibilityLabel` and `upperAccessibilityLabel` name the thumbs for VoiceOver; Android keeps Material’s own labels.',
+      'Neither platform plays a haptic per stop.',
+    ],
+    renders: {android: 'Material 3 RangeSlider', ios: 'Two UISlider thumbs (kara)'},
+    summary: 'A range between two thumbs, such as a price filter.',
+    types: ['RangeSliderProps', 'RangeSliderValue'],
+  },
+  {
     code: '<Stepper label="Quantity" max={5} min={1} onValueChange={setCount} value={count} />',
     exports: ['Stepper'],
     group: 'selection',

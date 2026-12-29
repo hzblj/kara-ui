@@ -10,6 +10,9 @@ import expo.modules.kara.ui.icon.DrawableIconView
 import expo.modules.kara.ui.images.NativeImageView
 import expo.modules.kara.ui.modifiers.ModifierRegistration
 import expo.modules.kara.ui.navigationitemsearch.NavigationItemSearchView
+import expo.modules.kara.ui.rangeslider.RangeSliderRange
+import expo.modules.kara.ui.rangeslider.RangeSliderSelection
+import expo.modules.kara.ui.rangeslider.RangeSliderView
 import expo.modules.kara.ui.ripple.RippleConfigurationView
 import expo.modules.kara.ui.searchfield.SearchFieldView
 import expo.modules.kara.ui.searchfield.SearchVoiceSizes
@@ -134,6 +137,38 @@ class KaraUIModule : Module() {
       }
       Prop("voiceSizes") { view: NavigationItemSearchView, sizes: SearchVoiceSizes? ->
         view.sizes.value = sizes
+      }
+    }
+
+    View(RangeSliderView::class) {
+      Events("onValueChange", "onValueChangeFinished")
+    }
+
+    // The values a `RangeSliderView` shares with JavaScript; the view recomposes on every write.
+    Class(RangeSliderSelection::class) {
+      Constructor { lower: Double, upper: Double ->
+        RangeSliderSelection(lower, upper)
+      }
+
+      Property("lower")
+        .get { selection: RangeSliderSelection ->
+          selection.range.lower
+        }
+        .set { selection: RangeSliderSelection, lower: Double ->
+          selection.range = selection.range.copy(lower = lower)
+        }
+
+      Property("upper")
+        .get { selection: RangeSliderSelection ->
+          selection.range.upper
+        }
+        .set { selection: RangeSliderSelection, upper: Double ->
+          selection.range = selection.range.copy(upper = upper)
+        }
+
+      // Both in one write, so the view never brings a half-updated range within its bounds.
+      Function("setRange") { selection: RangeSliderSelection, lower: Double, upper: Double ->
+        selection.range = RangeSliderRange(lower, upper)
       }
     }
 
