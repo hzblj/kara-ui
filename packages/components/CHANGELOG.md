@@ -1,5 +1,16 @@
 # @hzblj/kara-components
 
+## 0.33.1
+
+### Patch Changes
+
+- [#132](https://github.com/hzblj/kara-ui/pull/132) [`a4df841`](https://github.com/hzblj/kara-ui/commit/a4df841153bbb735f740755d4645b91bb7751356) Thanks [@hzblj](https://github.com/hzblj)! - The skeleton shimmer's animation style type-checks in apps whose React Native `ViewStyle` types the CSS animation timings, such as the example app.
+
+- Updated dependencies []:
+  - @hzblj/kara-theme@0.33.1
+  - @hzblj/kara-sx@0.33.1
+  - @hzblj/kara-native@0.33.1
+
 ## 0.33.0
 
 ### Minor Changes
