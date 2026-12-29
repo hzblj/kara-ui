@@ -18,7 +18,10 @@ import android.content.Context
 import android.graphics.Color
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -47,6 +50,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
@@ -55,9 +59,9 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +73,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -95,6 +103,7 @@ import expo.modules.ui.composeOrNull
 import expo.modules.ui.resolveFontFamily
 import java.io.Serializable
 import kotlinx.coroutines.flow.drop
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color as ComposeColor
 
 data class SearchFieldProps(
@@ -116,8 +125,10 @@ data class SearchFieldProps(
   val titleFontFamily: MutableState<String?> = mutableStateOf(null),
   val titleFontSize: MutableState<Float?> = mutableStateOf(null),
   val titleLetterSpacing: MutableState<Float?> = mutableStateOf(null),
+  val collapsedTitleFontSize: MutableState<Float?> = mutableStateOf(null),
   val toolbarHeight: MutableState<Float?> = mutableStateOf(null),
   val appBarSize: MutableState<SearchFieldAppBarSize> = mutableStateOf(SearchFieldAppBarSize.LARGE),
+  val fieldCollapsed: MutableState<Boolean> = mutableStateOf(false),
   val voiceEnabled: MutableState<Boolean> = mutableStateOf(false),
   val voiceListening: MutableState<Boolean> = mutableStateOf(false),
   val microphoneIconName: MutableState<String?> = mutableStateOf(null),
@@ -126,6 +137,7 @@ data class SearchFieldProps(
   val stopLabel: MutableState<String?> = mutableStateOf(null),
   val voiceMeter: MutableState<SharedObject?> = mutableStateOf(null),
   val voiceSizes: MutableState<SearchVoiceSizes?> = mutableStateOf(null),
+  val stopContainerColor: MutableState<Color?> = mutableStateOf(null),
   val autoFocus: MutableState<Boolean> = mutableStateOf(false)
 ) : ComposeProps
 
@@ -175,14 +187,18 @@ open class SearchFieldVoiceEvent(
  *
  * With `voiceEnabled` the trailing slot holds a microphone while the field is empty and the clear button in its place
  * once it holds text; while `voiceListening`, a live waveform of `voiceMeter` (expo-waveform's `LiveWaveformView`, which
- * follows the transcription natively) and a tonal stop button. Nothing here records: `onVoiceAction` reports `start`
- * and `stop`. The overlay that focuses an idle field stops short of the microphone.
+ * follows the transcription natively) and a tonal stop button, filled with `stopContainerColor` when set. Nothing here
+ * records: `onVoiceAction` reports `start` and `stop`. The overlay that focuses an idle field stops short of the
+ * microphone. A new `containerColor` eases in (400 ms) instead of switching.
  *
  * With `title` it is a whole search header whose title collapses while the field is active, so the field slides up to
  * the top. `appBarSize` places the title like Material's top app bars: `small` centres it in a row of `toolbarHeight`
  * (64 dp, Material's bar height, by default) set in `titleLarge`, `large` puts it in `headlineMedium` under a
- * `toolbarHeight` spacer, and the spacer collapses with it. React Native content is not composed in: a nested host took
- * the focus from the field, and a React Native view under a collapsed slot still caught touches at its old place.
+ * `toolbarHeight` spacer, and the spacer collapses with it. `fieldCollapsed` does the reverse for the field: it slides
+ * up under the title (shrinking towards its bottom edge) and comes back while it is active or a focus request is
+ * pending. With `small` and `collapsedTitleFontSize`, the title meanwhile shrinks to that size and moves to the centre
+ * of the bar row, like a centre-aligned top app bar. React Native content is not composed in: a nested host took the
+ * focus from the field, and a React Native view under a collapsed slot still caught touches at its old place.
  *
  * `clearQuery`, `setQuery`, `focusField` and `blurField` are view functions; they reject once the view is detached.
  */
@@ -196,9 +212,14 @@ class SearchFieldView(context: Context, appContext: AppContext) :
   internal val onSearchSubmit by EventDispatcher<SearchFieldTextEvent>()
   internal val onVoiceAction by EventDispatcher<SearchFieldVoiceEvent>()
 
+  private enum class FieldAction { FOCUS, BLUR }
+
+  /** A focus or blur from JS. The composition handles the latest one, so a newer request cancels a pending focus. */
+  private data class FieldRequest(val id: Int, val action: FieldAction)
+
   private val textFieldState = TextFieldState()
   private val focusRequester = FocusRequester()
-  private val blurRequests = mutableIntStateOf(0)
+  private val fieldRequest = mutableStateOf<FieldRequest?>(null)
 
   fun clearQuery() {
     textFieldState.clearText()
@@ -208,12 +229,20 @@ class SearchFieldView(context: Context, appContext: AppContext) :
     textFieldState.setTextAndPlaceCursorAtEnd(text)
   }
 
+  /**
+   * Focuses the field and then shows the keyboard, once the field is composed: a collapsed field (`fieldCollapsed`)
+   * comes back first and takes the focus when it is there.
+   */
   fun focusField() {
-    runCatching { focusRequester.requestFocus() }
+    requestField(FieldAction.FOCUS)
   }
 
   fun blurField() {
-    blurRequests.intValue += 1
+    requestField(FieldAction.BLUR)
+  }
+
+  private fun requestField(action: FieldAction) {
+    fieldRequest.value = FieldRequest((fieldRequest.value?.id ?: 0) + 1, action)
   }
 
   @Composable
@@ -236,8 +265,10 @@ class SearchFieldView(context: Context, appContext: AppContext) :
     val titleFontFamilyName by props.titleFontFamily
     val titleFontSize by props.titleFontSize
     val titleLetterSpacing by props.titleLetterSpacing
+    val collapsedTitleFontSize by props.collapsedTitleFontSize
     val toolbarHeight by props.toolbarHeight
     val appBarSize by props.appBarSize
+    val fieldCollapsed by props.fieldCollapsed
     val voiceEnabled by props.voiceEnabled
     val voiceListening by props.voiceListening
     val microphoneIconName by props.microphoneIconName
@@ -246,12 +277,14 @@ class SearchFieldView(context: Context, appContext: AppContext) :
     val stopLabel by props.stopLabel
     val voiceMeter by props.voiceMeter
     val voiceSizes by props.voiceSizes
-    val blurRequest by blurRequests
+    val stopContainerColor by props.stopContainerColor
+    val currentRequest by fieldRequest
     val autoFocus by props.autoFocus
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var isFocused by remember { mutableStateOf(false) }
+    var isFocusPending by remember { mutableStateOf(false) }
     val hasText by remember { derivedStateOf { textFieldState.text.isNotEmpty() } }
     val isActive = isFocused || hasText
     val shape = SearchBarDefaults.inputFieldShape
@@ -263,7 +296,7 @@ class SearchFieldView(context: Context, appContext: AppContext) :
         letterSpacing = letterSpacing?.sp ?: TextUnit.Unspecified
       )
     }
-    val container = containerColor.composeOrNull ?: ComposeColor.Unspecified
+    val container = animateSpecifiedColor(containerColor.composeOrNull ?: ComposeColor.Unspecified, "searchFieldContainer")
     val text = textColor.composeOrNull ?: ComposeColor.Unspecified
     val hint = placeholderColor.composeOrNull ?: ComposeColor.Unspecified
     val icon = iconColor.composeOrNull ?: ComposeColor.Unspecified
@@ -293,9 +326,23 @@ class SearchFieldView(context: Context, appContext: AppContext) :
       }
     }
 
-    LaunchedEffect(blurRequest) {
-      if (blurRequest > 0) {
-        focusManager.clearFocus()
+    // One queue for both, so a blur right after a focus cancels the focus still waiting for the field, and `finally`
+    // clears the pending flag a cancelled request would otherwise leave set (the collapsed field stayed out).
+    LaunchedEffect(currentRequest) {
+      when (currentRequest?.action) {
+        FieldAction.FOCUS -> {
+          isFocusPending = true
+
+          try {
+            if (focusRequester.requestFocusWhenAttached()) {
+              keyboardController?.show()
+            }
+          } finally {
+            isFocusPending = false
+          }
+        }
+        FieldAction.BLUR -> focusManager.clearFocus()
+        null -> Unit
       }
     }
 
@@ -336,8 +383,17 @@ class SearchFieldView(context: Context, appContext: AppContext) :
               Row(verticalAlignment = Alignment.CenterVertically) {
                 if (voiceEnabled && voiceListening) {
                   VoiceMeter(voiceMeter, icon, voiceSizes?.waveform)
+                  val stopContainer = stopContainerColor.composeOrNull
                   FilledTonalIconButton(
                     onClick = { onVoiceAction(SearchFieldVoiceEvent("stop")) },
+                    colors = if (stopContainer == null) {
+                      IconButtonDefaults.filledTonalIconButtonColors()
+                    } else {
+                      IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = stopContainer,
+                        contentColor = icon.takeOrElse { LocalContentColor.current }
+                      )
+                    },
                     modifier = voiceSizes?.stopButtonSize?.let { Modifier.size(it.dp) } ?: Modifier
                   ) {
                     DrawableIcon(stopIconName, stopLabel)
@@ -422,16 +478,16 @@ class SearchFieldView(context: Context, appContext: AppContext) :
         )
       )
     }
-    val titleText: @Composable (Modifier) -> Unit = { modifier ->
-      Text(
-        headerTitle,
-        style = titleStyle,
-        color = titleColor.composeOrNull ?: text,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-      )
+    val resolvedTitleColor = titleColor.composeOrNull ?: text
+    val collapsedTitleScale = when (appBarSize) {
+      SearchFieldAppBarSize.SMALL -> titleScale(titleStyle.fontSize, collapsedTitleFontSize)
+      SearchFieldAppBarSize.LARGE -> null
     }
+    val titleCollapse = animateFloatAsState(
+      targetValue = if (fieldCollapsed && collapsedTitleScale != null) 1f else 0f,
+      animationSpec = HeaderProgressSpec,
+      label = "titleCollapse"
+    )
 
     Column(Modifier.fillMaxWidth()) {
       CollapsibleSection(isVisible = !isActive) {
@@ -443,24 +499,107 @@ class SearchFieldView(context: Context, appContext: AppContext) :
               .padding(horizontal = HeaderInset),
             contentAlignment = Alignment.CenterStart
           ) {
-            titleText(Modifier)
+            CollapsingTitle(
+              text = headerTitle,
+              style = titleStyle,
+              color = resolvedTitleColor,
+              collapse = titleCollapse,
+              collapsedScale = collapsedTitleScale ?: 1f
+            )
           }
           SearchFieldAppBarSize.LARGE -> Column(Modifier.fillMaxWidth()) {
             Spacer(Modifier.height(toolbarHeight?.dp ?: 0.dp))
-            titleText(Modifier.padding(horizontal = HeaderInset, vertical = TitleVerticalInset))
+            Text(
+              headerTitle,
+              style = titleStyle,
+              color = resolvedTitleColor,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.padding(horizontal = HeaderInset, vertical = TitleVerticalInset)
+            )
           }
         }
       }
-      searchRow(
-        Modifier.padding(
-          start = HeaderInset,
-          end = CancelEndInset,
-          top = FieldVerticalInset,
-          bottom = FieldVerticalInset
+      FieldSection(isVisible = !fieldCollapsed || isActive || isFocusPending) {
+        searchRow(
+          Modifier.padding(
+            start = HeaderInset,
+            end = CancelEndInset,
+            top = FieldVerticalInset,
+            bottom = FieldVerticalInset
+          )
         )
-      )
+      }
     }
   }
+}
+
+/**
+ * A small app bar's title that shrinks to [collapsedScale] and moves from the leading edge to the centre of its row
+ * as [collapse] goes from 0 to 1. The progress is read here, in this composable's own scope, and passed to the layer
+ * by value, never read inside a `graphicsLayer { }` block: react-native-screens detaches a covered screen's views,
+ * and on attach Compose re-runs only measure and placement, so a layer block kept the scale it had when the screen
+ * left while the placement moved on (a centred title at full size).
+ */
+@Composable
+private fun CollapsingTitle(
+  text: String,
+  style: TextStyle,
+  color: ComposeColor,
+  collapse: State<Float>,
+  collapsedScale: Float
+) {
+  val progress = collapse.value
+  val scale = 1f + (collapsedScale - 1f) * progress
+
+  Text(
+    text,
+    style = style,
+    color = color,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = Modifier
+      .layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0))
+        layout(constraints.maxWidth, placeable.height) {
+          placeable.placeRelative(((constraints.maxWidth - placeable.width) * progress / 2f).roundToInt(), 0)
+        }
+      }
+      .graphicsLayer(scaleX = scale, scaleY = scale, transformOrigin = TransformOrigin(progress / 2f, 0.5f))
+  )
+}
+
+/** The collapsed title's scale against the title's own size, or null without a collapsed size to go to. */
+private fun titleScale(fontSize: TextUnit, collapsedFontSize: Float?): Float? {
+  if (collapsedFontSize == null || !fontSize.isSp || fontSize.value <= 0f) {
+    return null
+  }
+
+  return collapsedFontSize / fontSize.value
+}
+
+/** The search row under a header's title, which slides up under the title while `fieldCollapsed`. */
+@Composable
+private fun FieldSection(isVisible: Boolean, content: @Composable () -> Unit) {
+  AnimatedVisibility(
+    visible = isVisible,
+    enter = expandVertically(HeaderSizeSpec, expandFrom = Alignment.Bottom) + fadeIn(HeaderFadeInSpec),
+    exit = shrinkVertically(HeaderSizeSpec, shrinkTowards = Alignment.Bottom) + fadeOut(HeaderFadeOutSpec)
+  ) {
+    content()
+  }
+}
+
+/** A colour that eases to each new value; an unspecified one (Material's own) is passed through. */
+@Composable
+private fun animateSpecifiedColor(target: ComposeColor, label: String): ComposeColor {
+  val animated by animateColorAsState(
+    if (target.isSpecified) target else ComposeColor.Transparent,
+    ColorChangeSpec,
+    label = label
+  )
+
+  return if (target.isSpecified) animated else target
 }
 
 @Composable
@@ -544,6 +683,8 @@ private const val VOICE_METER_BAR = 2f
 
 private val HeaderEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val HeaderSizeSpec = tween<IntSize>(durationMillis = 350, easing = HeaderEasing)
+private val HeaderProgressSpec = tween<Float>(durationMillis = 350, easing = HeaderEasing)
+private val ColorChangeSpec = tween<ComposeColor>(durationMillis = 400, easing = FastOutSlowInEasing)
 private val HeaderFadeInSpec = tween<Float>(durationMillis = 250, delayMillis = 100, easing = HeaderEasing)
 private val HeaderFadeOutSpec = tween<Float>(durationMillis = 150, easing = HeaderEasing)
 private val HeaderInset = 16.dp
