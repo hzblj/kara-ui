@@ -101,7 +101,8 @@ private final class TrackHidingSegmentedControl: UISegmentedControl {
  * A `UISegmentedControl` with its colours set from outside: the selected pill, both label colours and the track. The
  * system control would tint only the pill, and `@expo/ui`'s SwiftUI picker not even that — this is how the accent
  * reaches it. The React Native tier: a plain `UIView`, so it needs no host. Its height is UIKit's own, reported to
- * layout; the width is the layout's.
+ * layout; the width is the layout's. The selection lives in a `SegmentedSelection` shared with JavaScript, which a tap
+ * updates itself.
  */
 public final class SegmentedControlView: ExpoView {
   let onValueChange = EventDispatcher()
@@ -117,8 +118,8 @@ public final class SegmentedControlView: ExpoView {
 
   private var segments: [SegmentedControlRecord] = []
   private var reportedHeight: CGFloat = -1
-  private var pendingSelectedValue: String?
-  private var reconcileToken = 0
+  /// The selected value, shared with JavaScript: a tap stores it there, JavaScript corrects it when it must.
+  private var selection: SegmentedSelection?
 
   private var activeTextColor: UIColor = .white
   private var inactiveTextColor: UIColor = .label
@@ -209,12 +210,13 @@ public final class SegmentedControlView: ExpoView {
     for (index, option) in options.enumerated() {
       // An image segment starts empty, as Footshop's does: its label only comes back if the image fails.
       control.insertSegment(withTitle: option.image == nil ? option.label : nil, at: index, animated: false)
-      if let icon = option.icon.flatMap({ UIImage(named: $0) }) {
+      // An image takes the whole segment, so an icon beside it is never drawn: its redraws would replace the image.
+      if option.image == nil, let icon = option.icon.flatMap({ UIImage(named: $0) }) {
         icons[index] = icon.withRenderingMode(.alwaysTemplate)
       }
       loadImage(for: option, at: index)
     }
-    applySelectedValue(pendingSelectedValue)
+    applySelection()
     applyIcons()
     setNeedsLayout()
   }
@@ -242,8 +244,14 @@ public final class SegmentedControlView: ExpoView {
       return
     }
 
-    NativeImageLoader.loadImage(source, height: iconSize, scale: displayScale) { [weak self] image in
-      self?.applyImage(image, to: option, at: index)
+    // An image loaded for an earlier `iconSize` is dropped: it could land after the one at the new size.
+    let requestedSize = iconSize
+    NativeImageLoader.loadImage(source, height: requestedSize, scale: displayScale) { [weak self] image in
+      guard let self, self.iconSize == requestedSize else {
+        return
+      }
+
+      self.applyImage(image, to: option, at: index)
     }
   }
 
@@ -299,11 +307,11 @@ public final class SegmentedControlView: ExpoView {
     return image
   }
 
-  func setSelectedValue(_ value: String) {
-    pendingSelectedValue = value
-    // JS confirmed (or overrode) the selection, so the fallback below has nothing left to fix.
-    reconcileToken += 1
-    applySelectedValue(value)
+  func setSelection(_ selection: SegmentedSelection?) {
+    self.selection?.view = nil
+    self.selection = selection
+    selection?.view = self
+    applySelection()
   }
 
   func setDisabled(_ disabled: Bool) {
@@ -481,13 +489,14 @@ public final class SegmentedControlView: ExpoView {
     applyIcons()
   }
 
-  private func applySelectedValue(_ value: String?) {
-    guard let value, let index = segments.firstIndex(where: { $0.value == value }) else {
+  /// Moves the pill to the shared selection, when JavaScript wrote one or the options changed.
+  func applySelection() {
+    guard let value = selection?.value, let index = segments.firstIndex(where: { $0.value == value }) else {
       return
     }
 
     if control.selectedSegmentIndex != index {
-      // A move from the props is a correction, not the user's tap — jumping straight there keeps a tap UIKit already
+      // A move from JavaScript is a correction, not the user's tap — jumping straight there keeps a tap UIKit already
       // animated from animating a second time.
       UIView.performWithoutAnimation {
         control.selectedSegmentIndex = index
@@ -503,23 +512,11 @@ public final class SegmentedControlView: ExpoView {
       return
     }
 
+    // The pill stays where UIKit put it: the tap is stored as the selection at once, and JavaScript only writes
+    // another value back if the parent keeps its own, so a busy JavaScript thread never moves it back.
+    let value = segments[index].value
     applyIcons()
-    onValueChange(["value": segments[index].value])
-    scheduleSelectionReconcile()
-  }
-
-  /// JS owns the selection, but the pill stays where UIKit put it so the tap feels instant. If no `selectedValue`
-  /// confirms the tap — the caller kept its value — the pill goes back to the prop instead of staying stale.
-  private func scheduleSelectionReconcile() {
-    reconcileToken += 1
-    let token = reconcileToken
-
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-      guard let self, token == self.reconcileToken else {
-        return
-      }
-
-      self.applySelectedValue(self.pendingSelectedValue)
-    }
+    selection?.setFromTap(value)
+    onValueChange(["value": value])
   }
 }

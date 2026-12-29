@@ -53,6 +53,7 @@ public class KaraUIModule: Module {
     ScrollEdgeScrollableView.definition()
     ScrollEdgeTopBarView.definition()
     ScrollToTopGuardView.definition()
+    SegmentedSelection.definition()
     SegmentedControlView.definition()
     SheetGrabberView.definition()
     TabBarExpandOnScrollUpView.definition()
