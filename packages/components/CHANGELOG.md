@@ -1,5 +1,16 @@
 # @hzblj/kara-components
 
+## 0.34.1
+
+### Patch Changes
+
+- [#136](https://github.com/hzblj/kara-ui/pull/136) [`6cb5220`](https://github.com/hzblj/kara-ui/commit/6cb5220f737d9ff7b3c21ebae447322841fb842b) Thanks [@hzblj](https://github.com/hzblj)! - `Skeleton.Slot` no longer shows dark boxes while it reveals on a card in dark mode. Its skeleton used to fade out over a plate of the page's colour; now it fades out before the content fades in, the way `Skeleton.Content` does, so it reads on a page, a card or a sheet alike. `Skeleton.Scope surface` is no longer needed and is ignored.
+
+- Updated dependencies []:
+  - @hzblj/kara-theme@0.34.1
+  - @hzblj/kara-sx@0.34.1
+  - @hzblj/kara-native@0.34.1
+
 ## 0.34.0
 
 ### Minor Changes
